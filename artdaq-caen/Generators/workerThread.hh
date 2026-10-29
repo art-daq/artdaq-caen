@@ -68,7 +68,6 @@ class WorkerThread
 	WorkerThread(WorkerThread&&)                 = delete;
 	WorkerThread& operator=(WorkerThread&&)      = delete;
 
-  private:
 	WorkerThreadFunctorUPtr _functor;
 	const std::string       _name;
 	std::atomic_bool        _stop_running;

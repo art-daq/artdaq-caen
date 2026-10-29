@@ -35,7 +35,7 @@
 namespace artdaqcaen
 {
 class CAENV1730Dump;
-}
+}  // namespace artdaqcaen
 
 /**************************************************************************************************/
 
@@ -109,16 +109,16 @@ void artdaqcaen::CAENV1730Dump::beginJob()
 	fEventTree->Branch("fWvfmsVec", &fWvfmsVec);
 }
 
-void artdaqcaen::CAENV1730Dump::endJob() { std::cout << "Ending CAENV1730Dump...\n"; }
+void artdaqcaen::CAENV1730Dump::endJob()
+{
+	std::cout << "Ending CAENV1730Dump...\n";  // NOLINT(runtime/output_format)
+}
 
 artdaqcaen::CAENV1730Dump::~CAENV1730Dump() {}
 
 void artdaqcaen::CAENV1730Dump::analyze(const art::Event& evt)
 {
-	// std::cout<< " Aiwu's test output. "
-	//          <<std::endl;
-
-	fRun   = evt.run();
+	fRun   = static_cast<int>(evt.run());
 	fEvent = evt.event();
 
 	/************************************************************************************************/
@@ -128,16 +128,16 @@ void artdaqcaen::CAENV1730Dump::analyze(const art::Event& evt)
 	//<--std::vector<art::Ptr<artdaq::Fragment>> Frags;
 	if(!evt.getByLabel(fDataLabel, rawFragHandle))
 	{
-		//    art::fill_ptr_vector(Frags,rawFragHandle);
-		//  }
-		//  else {
+		// NOLINTNEXTLINE(runtime/output_format)
 		std::cout << "Requested fragments with label : " << fDataLabel << "but none exist\n";
 		return;
 	}
 
 	if(rawFragHandle.isValid())
 	{
-		std::cout << "######################################################################\n";
+		std::cout
+		    << "######################################################################\n";  // NOLINT(runtime/output_format)
+		// NOLINTNEXTLINE(runtime/output_format)
 		std::cout << "Run " << evt.run() << ", subrun " << evt.subRun() << ", event " << fEvent << " has "
 		          << rawFragHandle->size() << " fragment(s).\n";
 
@@ -162,58 +162,63 @@ void artdaqcaen::CAENV1730Dump::analyze(const art::Event& evt)
 			int fragId = static_cast<int>(frag.fragmentID());
 			fragId -= fShift;
 
+			// NOLINTBEGIN(runtime/output_format)
 			std::cout << "\tFrom header, event counter is " << header.eventCounter << "\n";
 			std::cout << "\tFrom header, triggerTimeTag is " << header.triggerTimeTag << "\n";
 			std::cout << "\tFrom header, board id is " << header.boardID << "\n";
 			std::cout << "\tFrom fragment, fragment id is " << fragId << "\n";
 			std::cout << "\tShift back, fragment id of" << fShift << "\n";
+			// NOLINTEND(runtime/output_format)
 
 			uint32_t t0 = header.triggerTimeTag;
 			hEventCounter->Fill(header.eventCounter);
 			hTriggerTimeTag->Fill(t0);
-			nt_header->Fill(fEvent, header.eventCounter, t0);
+			nt_header->Fill(
+			    static_cast<float>(fEvent), static_cast<float>(header.eventCounter), static_cast<float>(t0));
 			nChannels = md->nChannels;
 			// nChannels = 48; // Aiwu: hard coded for 3 digitizer boards
-			std::cout << "\tNumber of channels: " << nChannels << "\n";
+			std::cout << "\tNumber of channels: " << nChannels << "\n";  // NOLINT(runtime/output_format)
 			// fWvfmsVec.resize(nChannels*(idx+1));
 
 			//--get the number of 32-bit words (quad_bytes) from the header
 			uint32_t ev_size_quad_bytes = header.eventSize;
+			// NOLINTNEXTLINE(runtime/output_format)
 			std::cout << "Event size in quad bytes is: " << ev_size_quad_bytes << "\n";
 			uint32_t evt_header_size_quad_bytes = sizeof(CAENV1730EventHeader) / sizeof(uint32_t);
 			uint32_t data_size_double_bytes     = 2 * (ev_size_quad_bytes - evt_header_size_quad_bytes);
 			uint32_t wfm_length                 = data_size_double_bytes / nChannels;
 			// wfm_length = 10000; //aiwu: hard coded waveform length
 			//--note, needs to take into account channel mask
-			std::cout << "Channel waveform length = " << wfm_length << "\n";
+			std::cout << "Channel waveform length = " << wfm_length << "\n";  // NOLINT(runtime/output_format)
 
 			//--store the tick value for each acquisition
 			fTicksVec.resize(wfm_length);
 
-			const uint16_t* data_begin =
-			    reinterpret_cast<const uint16_t*>(frag.dataBeginBytes() + sizeof(CAENV1730EventHeader));
+			const auto* data_begin =
+			    reinterpret_cast<const uint16_t*>(frag.dataBeginBytes() + sizeof(CAENV1730EventHeader));  // NOLINT
 
-			const uint16_t* value_ptr = data_begin;
+			const uint16_t* value_ptr = nullptr;
 			uint16_t        value     = 0;
 			size_t          ch_offset = 0;
 			//--loop over channels
 			for(size_t i_ch = 0; i_ch < nChannels; ++i_ch)
 			{
 				fWvfmsVec[i_ch + nChannels * fragId].resize(wfm_length);
-				ch_offset = (size_t)(i_ch * wfm_length);
-				// std::cout << "ch" << i_ch << " offset =" << ch_offset << std::endl;
+				ch_offset = i_ch * wfm_length;
+				// std::cout << "ch" << i_ch << " offset =" << ch_offset << std::endl;// NOLINT(runtime/output_format)
 
 				//--loop over waveform samples
 				// dumpouttext<<fEvent<<"\t"<<idx<<"\t"<<i_ch<<std::endl;
 				for(size_t i_t = 0; i_t < wfm_length; ++i_t)
 				{
 					fTicksVec[i_t] = t0 * Ttt_DownSamp + i_t;       // timestamps, event level
-					value_ptr      = data_begin + ch_offset + i_t;  // pointer arithmetic
+					value_ptr      = data_begin + ch_offset + i_t;  // NOLINT pointer arithmetic
 					value          = *(value_ptr);
 
 					if(i_ch == 0 && firstEvt)
 					{
 						h_wvfm_ev0_ch0->SetBinContent(i_t, value);
+						// NOLINTNEXTLINE(runtime/output_format)
 						// std::cout << "ch" << std::to_string(i_ch) << "[" << i_t << "] = " << value <<  "= 0b" <<
 						// std::bitset<16>(value)
 						//           << std::endl;

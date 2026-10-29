@@ -4,7 +4,7 @@
 #include "artdaq-core/Data/Fragment.hh"
 #include "cetlib_except/exception.h"
 
-#define CAEN_V1720_MAX_CHANNELS 8
+constexpr size_t CAEN_V1720_MAX_CHANNELS = 8;
 
 namespace artdaqcaen
 {
@@ -37,7 +37,7 @@ struct artdaqcaen::CAENV1720EventHeader
 
 	// with ETTT disabled, trigger tag is 31+1 bits and pattern is used for LVDS info
 	uint32_t triggerTime() const { return triggerTimeTag & 0x7fff'ffffU; }
-	bool     triggerTimeRollOver() const { return bool(triggerTimeTag & 0x8000'0000U); }
+	bool     triggerTimeRollOver() const { return static_cast<bool>(triggerTimeTag & 0x8000'0000U); }
 
 	// with ETTT enabled, trigger tag 48 bits, pattern + triggerTimeTag; no LVDS info
 	uint64_t extendedTriggerTime() const { return triggerTimeTag + (static_cast<uint64_t>(pattern) << 32U); }
@@ -59,12 +59,16 @@ struct artdaqcaen::CAENV1720FragmentMetadata
 	uint32_t timeStampSec;
 	uint32_t timeStampNSec;
 
-	uint32_t chTemps[CAEN_V1720_MAX_CHANNELS];
+	uint32_t chTemps[CAEN_V1720_MAX_CHANNELS];  // NOLINT
 
 	CAENV1720FragmentMetadata() {}
 
-	CAENV1720FragmentMetadata(
-	    uint32_t bid, uint32_t nc, uint32_t ns, uint32_t ts_s, uint32_t ts_ns, uint32_t chtemp[CAEN_V1720_MAX_CHANNELS])
+	CAENV1720FragmentMetadata(uint32_t bid,
+	                          uint32_t nc,
+	                          uint32_t ns,
+	                          uint32_t ts_s,
+	                          uint32_t ts_ns,
+	                          uint32_t chtemp[CAEN_V1720_MAX_CHANNELS])  // NOLINT
 	    : boardID(bid), nChannels(nc), nSamples(ns), timeStampSec(ts_s), timeStampNSec(ts_ns)
 	{
 		memcpy(chTemps, chtemp, CAEN_V1720_MAX_CHANNELS * sizeof(uint32_t));
@@ -76,6 +80,7 @@ struct artdaqcaen::CAENV1720FragmentMetadata
 class artdaqcaen::CAENV1720Fragment
 {
   public:
+	// NOLINTNEXTLINE(runtime/explicit)
 	CAENV1720Fragment(artdaq::Fragment const& f) : fFragment(f) {}
 
 	CAENV1720FragmentMetadata const* Metadata() const
@@ -83,7 +88,10 @@ class artdaqcaen::CAENV1720Fragment
 		return fFragment.metadata<artdaqcaen::CAENV1720FragmentMetadata>();
 	}
 
-	CAENV1720Event const* Event() const { return reinterpret_cast<CAENV1720Event const*>(fFragment.dataBeginBytes()); }
+	CAENV1720Event const* Event() const
+	{
+		return reinterpret_cast<CAENV1720Event const*>(fFragment.dataBeginBytes());  // NOLINT
+	}
 
 	size_t DataPayloadSize() const { return fFragment.dataSizeBytes(); }
 

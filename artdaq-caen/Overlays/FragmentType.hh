@@ -9,7 +9,7 @@
 
 namespace artdaqcaen
 {
-std::vector<std::string> const names{"MISSED", "CAENV1720", "CAENV1730", "UNKNOWN"};
+std::vector<std::string> const names{"MISSED", "CAENV1720", "CAENV1730", "UNKNOWN"};  // NOLINT
 
 namespace detail
 {

@@ -26,7 +26,7 @@ const char* artdaqcaen::CAENDecoder::zeit(char delimiter)
 	std::time(&t);
 	hora = std::localtime(&t);
 	std::strftime(heure, sizeof(heure), format, hora);
-	return ((char*)heure);
+	return ((char*)heure);  // NOLINT
 }
 
 void artdaqcaen::CAENDecoder::commError(CAENComm_ErrorCode retcod, const std::string label)
@@ -49,7 +49,7 @@ void artdaqcaen::CAENDecoder::vmeError(CVErrorCodes retcod, const std::string la
 	}
 }
 
-void artdaqcaen::CAENDecoder::checkError(CAEN_DGTZ_ErrorCode err, const std::string label, int boardId)
+void artdaqcaen::CAENDecoder::checkError(CAEN_DGTZ_ErrorCode err, const std::string label, uint32_t boardId)
 {
 	if(err != CAEN_DGTZ_Success)
 	{

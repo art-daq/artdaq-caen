@@ -18,9 +18,9 @@ class CAENException : public std::exception
   public:
 	CAEN_DGTZ_ErrorCode error;
 	std::string         label;
-	int                 boardId;
+	uint32_t            boardId;
 
-	CAENException(CAEN_DGTZ_ErrorCode error_, std::string label_, int boardId_);
+	CAENException(CAEN_DGTZ_ErrorCode error_, std::string label_, uint32_t boardId_);
 
 	void print(std::ostream& os = std::cout);
 	using std::exception::what;

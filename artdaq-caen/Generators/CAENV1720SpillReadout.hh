@@ -227,7 +227,7 @@ class CAENV1720SpillReadout : public artdaq::CommandableFragmentGenerator
 	uint64_t                      fMeanPollTime;
 	uint64_t                      fMeanPollTimeNS;
 	uint32_t                      fTTT;
-	long                          fTTT_ns;
+	long                          fTTT_ns;  // NOLINT
 
 	// maps, first index is fragment ID
 	std::map<int, bool>                          in_spill_;

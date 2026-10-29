@@ -5,9 +5,11 @@
 #ifndef ARTDAQ_CAEN_ARTDAQ_CAEN_GENERATORS_CAENCONFIGURATION_HH_
 #define ARTDAQ_CAEN_ARTDAQ_CAEN_GENERATORS_CAENCONFIGURATION_HH_
 
-#include <iostream>
-#include "CAENDecoder.hh"
+#include "artdaq-caen/Generators/CAENDecoder.hh"
+
 #include "fhiclcpp/ParameterSet.h"
+
+#include <iostream>
 
 namespace artdaqcaen
 {
@@ -21,7 +23,7 @@ class CAENConfiguration
 	};
 
 	virtual ~CAENConfiguration() {}
-	CAENConfiguration(fhicl::ParameterSet const& ps);
+	explicit CAENConfiguration(fhicl::ParameterSet const& ps);
 
 	int      link;
 	int      firstBoardId;
@@ -39,7 +41,7 @@ class CAENConfiguration
 	int      ioLevel;
 	int      nChannels;
 	int      triggerPolarity;
-	uint16_t triggerThresholds[MAX_CHANNELS];
+	uint16_t triggerThresholds[MAX_CHANNELS]; // NOLINT(modernize-avoid-c-arrays)
 	uint8_t  triggerPulseWidth;
 	int      extTrgMode;
 	int      swTrgMode;
@@ -53,10 +55,10 @@ class CAENConfiguration
 	int      readoutMode;
 	int      analogMode;
 	int      testPattern;
-	int      pedestal[MAX_CHANNELS];
-	int      channelEnable[MAX_CHANNELS];
-	int      channelSelfTrgLogic[MAX_CHANNELS / 2];
-	int      channelSelfTrgPulseType[MAX_CHANNELS / 2];
+	int      pedestal[MAX_CHANNELS]; // NOLINT(modernize-avoid-c-arrays)
+	int      channelEnable[MAX_CHANNELS]; // NOLINT(modernize-avoid-c-arrays)
+	int      channelSelfTrgLogic[MAX_CHANNELS / 2]; // NOLINT(modernize-avoid-c-arrays)
+	int      channelSelfTrgPulseType[MAX_CHANNELS / 2]; // NOLINT(modernize-avoid-c-arrays)
 
 	uint32_t channelEnableMask;
 	uint32_t channelSelfTrgMask;
@@ -78,22 +80,22 @@ inline std::ostream& operator<<(std::ostream& os, const artdaqcaen::CAENConfigur
 	os << "  PostPercent           " << e.postPercent << "%" << std::endl;
 	os << "  IrqWaitTime           " << e.irqWaitTime << std::endl;
 	os << "  IOLevel (NIM or TTL)  " << e.ioLevel << " "
-	   << artdaqcaen::CAENDecoder::IOLevel((CAEN_DGTZ_IOLevel_t)e.ioLevel) << std::endl;
+	   << artdaqcaen::CAENDecoder::IOLevel(static_cast<CAEN_DGTZ_IOLevel_t>(e.ioLevel)) << std::endl;
 	os << "  TriggerPolarity       " << e.triggerPolarity << " "
-	   << artdaqcaen::CAENDecoder::TriggerPolarity((CAEN_DGTZ_TriggerPolarity_t)e.triggerPolarity) << std::endl;
+	   << artdaqcaen::CAENDecoder::TriggerPolarity(static_cast<CAEN_DGTZ_TriggerPolarity_t>(e.triggerPolarity)) << std::endl;
 	os << "  ExtTrgMode            " << e.extTrgMode << " "
-	   << artdaqcaen::CAENDecoder::TriggerMode((CAEN_DGTZ_TriggerMode_t)e.extTrgMode) << std::endl;
+	   << artdaqcaen::CAENDecoder::TriggerMode((static_cast<CAEN_DGTZ_TriggerMode_t>(e.extTrgMode))) << std::endl;
 	os << "  SWTrgMode             " << e.swTrgMode << " "
-	   << artdaqcaen::CAENDecoder::TriggerMode((CAEN_DGTZ_TriggerMode_t)e.swTrgMode) << std::endl;
+	   << artdaqcaen::CAENDecoder::TriggerMode((static_cast<CAEN_DGTZ_TriggerMode_t>(e.swTrgMode))) << std::endl;
 	for(int j = 0; j < artdaqcaen::CAENConfiguration::MAX_CHANNELS; j++)
 		os << "    Channel " << j << " Threshold " << e.triggerThresholds[j] << std::endl;
 	os << "  AcqMode               " << e.acqMode << " "
-	   << artdaqcaen::CAENDecoder::AcquisitionMode((CAEN_DGTZ_AcqMode_t)e.acqMode) << std::endl;
+	   << artdaqcaen::CAENDecoder::AcquisitionMode(static_cast<CAEN_DGTZ_AcqMode_t>(e.acqMode)) << std::endl;
 	os << "  DebugLevel            " << e.debugLevel << std::endl;
 	os << "  EventCounterWarning   " << e.eventCounterWarning << std::endl;
 	os << "  MemoryAlmostFull      " << e.memoryAlmostFull << std::endl;
 	os << "  ReadoutMode           " << e.readoutMode << " "
-	   << artdaqcaen::CAENDecoder::EnaDisMode((CAEN_DGTZ_EnaDis_t)e.readoutMode) << std::endl;
+	   << artdaqcaen::CAENDecoder::EnaDisMode(static_cast<CAEN_DGTZ_EnaDis_t>(e.readoutMode)) << std::endl;
 	os << "  AnalogMode            " << e.analogMode << std::endl;
 	os << "  TestPattern           " << e.testPattern << std::endl;
 	os << "  BoardId               " << e.boardId << "  EnableReadout " << e.enableReadout << std::endl;
@@ -125,22 +127,22 @@ inline TraceStreamer& operator<<(TraceStreamer& ts, const artdaqcaen::CAENConfig
 	ts << "  PostPercent           " << e.postPercent << "%" << std::endl;
 	ts << "  IrqWaitTime           " << e.irqWaitTime << std::endl;
 	ts << "  IOLevel (NIM or TTL)  " << e.ioLevel << " "
-	   << artdaqcaen::CAENDecoder::IOLevel((CAEN_DGTZ_IOLevel_t)e.ioLevel) << std::endl;
+	   << artdaqcaen::CAENDecoder::IOLevel(static_cast<CAEN_DGTZ_IOLevel_t>(e.ioLevel)) << std::endl;
 	ts << "  TriggerPolarity       " << e.triggerPolarity << " "
-	   << artdaqcaen::CAENDecoder::TriggerPolarity((CAEN_DGTZ_TriggerPolarity_t)e.triggerPolarity) << std::endl;
+	   << artdaqcaen::CAENDecoder::TriggerPolarity(static_cast<CAEN_DGTZ_TriggerPolarity_t>(e.triggerPolarity)) << std::endl;
 	ts << "  ExtTrgMode            " << e.extTrgMode << " "
-	   << artdaqcaen::CAENDecoder::TriggerMode((CAEN_DGTZ_TriggerMode_t)e.extTrgMode) << std::endl;
+	   << artdaqcaen::CAENDecoder::TriggerMode(static_cast<CAEN_DGTZ_TriggerMode_t>(e.extTrgMode)) << std::endl;
 	ts << "  SWTrgMode             " << e.swTrgMode << " "
-	   << artdaqcaen::CAENDecoder::TriggerMode((CAEN_DGTZ_TriggerMode_t)e.swTrgMode) << std::endl;
+	   << artdaqcaen::CAENDecoder::TriggerMode(static_cast<CAEN_DGTZ_TriggerMode_t>(e.swTrgMode)) << std::endl;
 	for(int j = 0; j < artdaqcaen::CAENConfiguration::MAX_CHANNELS; j++)
 		ts << "    Channel " << j << " Threshold " << e.triggerThresholds[j] << std::endl;
 	ts << "  AcqMode               " << e.acqMode << " "
-	   << artdaqcaen::CAENDecoder::AcquisitionMode((CAEN_DGTZ_AcqMode_t)e.acqMode) << std::endl;
+	   << artdaqcaen::CAENDecoder::AcquisitionMode(static_cast<CAEN_DGTZ_AcqMode_t>(e.acqMode)) << std::endl;
 	ts << "  DebugLevel            " << e.debugLevel << std::endl;
 	ts << "  EventCounterWarning   " << e.eventCounterWarning << std::endl;
 	ts << "  MemoryAlmostFull      " << e.memoryAlmostFull << std::endl;
 	ts << "  ReadoutMode           " << e.readoutMode << " "
-	   << artdaqcaen::CAENDecoder::EnaDisMode((CAEN_DGTZ_EnaDis_t)e.readoutMode) << std::endl;
+	   << artdaqcaen::CAENDecoder::EnaDisMode(static_cast<CAEN_DGTZ_EnaDis_t>(e.readoutMode)) << std::endl;
 	ts << "  AnalogMode            " << e.analogMode << std::endl;
 	ts << "  TestPattern           " << e.testPattern << std::endl;
 	ts << "  BoardId               " << e.boardId << "  EnableReadout " << e.enableReadout << std::endl;

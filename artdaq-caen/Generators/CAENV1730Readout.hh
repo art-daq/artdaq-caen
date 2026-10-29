@@ -305,9 +305,9 @@ class CAENV1730Readout : public artdaq::CommandableFragmentGenerator
 	uint64_t                      fMeanPollTime;
 	uint64_t                      fMeanPollTimeNS;
 	uint32_t                      fTTT;
-	long                          fTTT_ns;
+	long                          fTTT_ns;  // NOLINT
 
-	void CheckReadback(std::string, int, uint32_t, uint32_t, int channelID = -1);
+	void CheckReadback(std::string label, uint32_t boardID, uint32_t wrote, uint32_t readback, int channelID = -1);
 
 	CAEN_DGTZ_ErrorCode WriteRegisterBitmask(int32_t handle, uint32_t address, uint32_t data, uint32_t bitmask);
 };

@@ -30,7 +30,7 @@ std::string artdaqcaen::fragmentTypeToString(artdaqcaen::detail::FragmentType va
 std::map<artdaq::Fragment::type_t, std::string> artdaqcaen::makeFragmentTypeMap()
 {
 	auto output = artdaq::Fragment::MakeSystemTypeMap();
-	for(auto name : names)
+	for(auto const& name : names)
 	{
 		output[toFragmentType(name)] = name;
 	}

@@ -271,8 +271,8 @@ void artdaqcaen::CAENV1720Dump::analyze(const art::Event& evt)
 							value_ptr      = data_begin + ch_offset + i_t;  // NOLINT
 							value          = *(value_ptr);
 
-							h_wvfm_ev0[i_ch + board * MaxnChannels]->SetBinContent(i_t + 1, value);
-							fWvfmsVec[i_ch + nChannels * fFragmentID][i_t] = value;  // NOLINT
+							h_wvfm_ev0[i_ch + board * MaxnChannels]->SetBinContent(i_t + 1, value);  // NOLINT
+							fWvfmsVec[i_ch + nChannels * fFragmentID][i_t] = value;                  // NOLINT
 						}
 					}  //--end loop samples
 				}      //--end loop channels

@@ -13,9 +13,9 @@
 #include "boost/date_time/microsec_time_clock.hpp"
 #include "boost/date_time/posix_time/posix_time.hpp"
 
-#include <time.h>
 #include <unistd.h>
 #include <algorithm>
+#include <ctime>
 #include <iostream>
 #include <sstream>
 
@@ -27,7 +27,7 @@ using namespace artdaqcaen;
 artdaqcaen::CAENV1730Readout::CAENV1730Readout(fhicl::ParameterSet const& ps)
     : CommandableFragmentGenerator(ps), fCAEN(ps), fAcqMode(CAEN_DGTZ_SW_CONTROLLED)
 {
-	uint32_t data;
+	uint32_t data = 0;
 
 	TLOG_ARB(TCONFIG, TRACE_NAME) << "CAENV1730Readout()" << TLOG_ENDL;
 	TLOG(TCONFIG) << fCAEN;
@@ -69,13 +69,16 @@ artdaqcaen::CAENV1730Readout::CAENV1730Readout(fhicl::ParameterSet const& ps)
 	Configure();
 
 	retcode = CAEN_DGTZ_ReadRegister(fHandle, FP_TRG_OUT_CONTROL, &data);
-	TLOG(TLVL_INFO) << "Reg:0x" << std::hex << FP_TRG_OUT_CONTROL << "=0x" << data;
+	TLOG(TLVL_INFO) << "Reg:0x" << std::hex << FP_TRG_OUT_CONTROL << "=0x" << data
+	                << (retcode == CAEN_DGTZ_Success ? "" : " (error reading register)");
 
 	retcode = CAEN_DGTZ_ReadRegister(fHandle, FP_IO_CONTROL, &data);
-	TLOG(TLVL_INFO) << "Reg:0x" << std::hex << FP_IO_CONTROL << "=0x" << data;
+	TLOG(TLVL_INFO) << "Reg:0x" << std::hex << FP_IO_CONTROL << "=0x" << data
+	                << (retcode == CAEN_DGTZ_Success ? "" : " (error reading register)");
 
 	retcode = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_CONTROL, &data);
-	TLOG(TLVL_INFO) << "Reg:0x" << std::hex << FP_LVDS_CONTROL << "=0x" << data << std::dec;
+	TLOG(TLVL_INFO) << "Reg:0x" << std::hex << FP_LVDS_CONTROL << "=0x" << data << std::dec
+	                << (retcode == CAEN_DGTZ_Success ? "" : " (error reading register)");
 
 	if(!fOK)
 	{
@@ -101,17 +104,17 @@ artdaqcaen::CAENV1730Readout::CAENV1730Readout(fhicl::ParameterSet const& ps)
 
 void artdaqcaen::CAENV1730Readout::configureInterrupts()
 {
-	CAEN_DGTZ_EnaDis_t  state, stateOut;
-	uint8_t             interruptLevel, interruptLevelOut;
-	uint32_t            statusId, statusIdOut;
-	uint16_t            eventNumber, eventNumberOut;
-	CAEN_DGTZ_IRQMode_t mode, modeOut;
-	CAEN_DGTZ_ErrorCode retcode = CAEN_DGTZ_Success;
-
-	interruptLevel = 1;  // Fixed for CONET
-	statusId       = 1;
-	eventNumber    = 1;
-	mode           = CAEN_DGTZ_IRQ_MODE_RORA;
+	CAEN_DGTZ_EnaDis_t  state             = CAEN_DGTZ_DISABLE;
+	CAEN_DGTZ_EnaDis_t  stateOut          = CAEN_DGTZ_DISABLE;
+	uint8_t             interruptLevel    = 1;  // Fixed for CONET
+	uint8_t             interruptLevelOut = 0;
+	uint32_t            statusId          = 1;
+	uint32_t            statusIdOut       = 0;
+	uint16_t            eventNumber       = 1;
+	uint16_t            eventNumberOut    = 0;
+	CAEN_DGTZ_IRQMode_t mode              = CAEN_DGTZ_IRQ_MODE_RORA;
+	CAEN_DGTZ_IRQMode_t modeOut           = CAEN_DGTZ_IRQ_MODE_RORA;
+	CAEN_DGTZ_ErrorCode retcode           = CAEN_DGTZ_Success;
 
 	if(fInterruptEnable > 0)  // Enable interrupts
 	{
@@ -161,14 +164,15 @@ void artdaqcaen::CAENV1730Readout::configureInterrupts()
 	//     << int32_t { mode }<< "/"<<int32_t { modeOut };
 	// }
 
-	uint32_t bitmask = (uint32_t)(0x1FF);
-	uint32_t data =
-	    (uint32_t)(0x9);  // RORA,irq link enabled,vme baseaddress relocation disabled,VME Bus error enabled,level 1
-	uint32_t addr  = READOUT_CONTROL;
-	uint32_t value = 0;
-	retcode        = CAEN_DGTZ_ReadRegister(fHandle, addr, &value);
+	uint32_t bitmask = 0x1FF;
+	uint32_t data    = 0x9;  // RORA,irq link enabled,vme baseaddress relocation disabled,VME Bus error enabled,level 1
+	uint32_t addr    = READOUT_CONTROL;
+	uint32_t value   = 0;
+	retcode          = CAEN_DGTZ_ReadRegister(fHandle, addr, &value);
 	TLOG(TCONFIG) << "CAEN_DGTZ_ReadRegister prior to overwrite of addr=" << std::hex << addr
-	              << ", returned value=" << std::bitset<32>(value);
+	              << ", returned value=" << std::bitset<32>(value)
+	              << (retcode == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	;
 
 	TLOG_ARB(TCONFIG, TRACE_NAME) << "Setting I/O control register 0x811C " << TLOG_ENDL;
 	retcode = artdaqcaen::CAENV1730Readout::WriteRegisterBitmask(fHandle, addr, data, bitmask);
@@ -176,7 +180,9 @@ void artdaqcaen::CAENV1730Readout::configureInterrupts()
 	retcode = CAEN_DGTZ_ReadRegister(fHandle, addr, &value);
 
 	TLOG(TCONFIG) << "CAEN_DGTZ_ReadRegister addr=" << std::hex << addr << " and bitmask=" << std::bitset<32>(bitmask)
-	              << ", returned value=" << std::bitset<32>(value);
+	              << ", returned value=" << std::bitset<32>(value)
+	              << (retcode == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	;
 }
 
 void artdaqcaen::CAENV1730Readout::loadConfiguration(fhicl::ParameterSet const& ps)
@@ -341,15 +347,15 @@ void artdaqcaen::CAENV1730Readout::Configure()
 {
 	TLOG_ARB(TCONFIG, TRACE_NAME) << "Configure()" << TLOG_ENDL;
 
-	CAEN_DGTZ_ErrorCode retcode = CAEN_DGTZ_Success;
-	uint32_t            readback;
+	CAEN_DGTZ_ErrorCode retcode  = CAEN_DGTZ_Success;
+	uint32_t            readback = 0;
 
 	// Make sure DAQ is off first
 	TLOG_ARB(TCONFIG, TRACE_NAME) << "Set Acquisition Mode to SW" << TLOG_ENDL;
 	retcode = CAEN_DGTZ_SetAcquisitionMode(fHandle, CAEN_DGTZ_SW_CONTROLLED);
 	artdaqcaen::CAENDecoder::checkError(retcode, "SetAcquisitionMode", fBoardID);
 	retcode = CAEN_DGTZ_GetAcquisitionMode(fHandle, reinterpret_cast<CAEN_DGTZ_AcqMode_t*>(&readback));  // NOLINT
-	CheckReadback("SetAcquisitionMode", fBoardID, (uint32_t)CAEN_DGTZ_SW_CONTROLLED, readback);
+	CheckReadback("SetAcquisitionMode", fBoardID, static_cast<uint32_t>(CAEN_DGTZ_SW_CONTROLLED), readback);
 
 	TLOG_ARB(TCONFIG, TRACE_NAME) << "Stop Acquisition" << TLOG_ENDL;
 	retcode = CAEN_DGTZ_SWStopAcquisition(fHandle);
@@ -359,7 +365,7 @@ void artdaqcaen::CAENV1730Readout::Configure()
 	retcode = CAEN_DGTZ_GetInfo(fHandle, &fBoardInfo);
 	fOK     = (retcode == CAEN_DGTZ_Success);
 
-	retcode = CAEN_DGTZ_Reset(fHandle);
+	CAEN_DGTZ_Reset(fHandle);
 	sleep(2);
 
 	ConfigureReadout();
@@ -390,14 +396,14 @@ void artdaqcaen::CAENV1730Readout::Configure()
 	}
 
 	// Calibration added by Animesh
-	uint8_t fCalParams;
+	uint8_t fCalParams = 0;
 	if(fWriteCalibration)
 	{
 		TLOG(TINFO) << __func__ << ": maximum ch is = " << CAENConfiguration::MAX_CHANNELS << TLOG_ENDL;
 		for(uint32_t ch = 0; ch < CAENConfiguration::MAX_CHANNELS; ch++)
 		{
 			TLOG(TINFO) << __func__ << ": Chnumber is" << ch << TLOG_ENDL;
-			Read_ADC_CalParams_V1730(fHandle, ch, &fCalParams);
+			Read_ADC_CalParams_V1730(fHandle, static_cast<int>(ch), &fCalParams);
 			//  Write_ADC_CalParams_V1730(fHandle, ch,&fCalParams);
 		}
 	}
@@ -417,69 +423,87 @@ void artdaqcaen::CAENV1730Readout::ConfigureOthers()
 {
 	CAEN_DGTZ_ErrorCode retcod = CAEN_DGTZ_Success;
 	// uint32_t data,readBack,ioMode;
-	uint32_t readBack;
+	uint32_t readBack = 0;
 
 	// Always set output to "New features"
 
 	// retcod = CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_Logic_G8, fLVDSLogicValueG8);
 
-	retcod = CAEN_DGTZ_WriteRegister(fHandle, DPP_Alo_Feature_Ch1, fChargePedstalBitCh1);
+	CAEN_DGTZ_WriteRegister(fHandle, DPP_Alo_Feature_Ch1, fChargePedstalBitCh1);
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, DPP_Alo_Feature_Ch1, &readBack);
 	artdaqcaen::CAENDecoder::checkError(retcod, "Read_DPP_Algorithm_feature_0x1n80", fBoardID);
-	TLOG(TINFO) << "DPP Algorithm feature ch1: 0x" << std::hex << readBack << std::dec;
+	TLOG(TINFO) << "DPP Algorithm feature ch1: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, DPP_Alo_Feature_Ch2, &readBack);
-	TLOG(TINFO) << "DPP Algorithm feature ch2: 0x" << std::hex << readBack << std::dec;
+	TLOG(TINFO) << "DPP Algorithm feature ch2: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 
 	// set DC offset, or baseline
 	// retcod = CAEN_DGTZ_WriteRegister(fHandle, Baseline_Ch1, fBaselineCh1);
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, Baseline_Ch1, &readBack);
-	TLOG(TINFO) << "DC offset, or baseline of ch1: 0x" << std::hex << readBack << std::dec;
+	TLOG(TINFO) << "DC offset, or baseline of ch1: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	// retcod = CAEN_DGTZ_WriteRegister(fHandle, Baseline_Ch2, fBaselineCh2);
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, Baseline_Ch2, &readBack);
-	TLOG(TINFO) << "DC offset, or baseline of ch2: 0x" << std::hex << readBack << std::dec;
+	TLOG(TINFO) << "DC offset, or baseline of ch2: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	// retcod = CAEN_DGTZ_WriteRegister(fHandle, Baseline_Ch3, fBaselineCh3);
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, Baseline_Ch3, &readBack);
-	TLOG(TINFO) << "DC offset, or baseline of ch3: 0x" << std::hex << readBack << std::dec;
+	TLOG(TINFO) << "DC offset, or baseline of ch3: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	// retcod = CAEN_DGTZ_WriteRegister(fHandle, Baseline_Ch4, fBaselineCh4);
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, Baseline_Ch4, &readBack);
-	TLOG(TINFO) << "DC offset, or baseline of ch4: 0x" << std::hex << readBack << std::dec;
+	TLOG(TINFO) << "DC offset, or baseline of ch4: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	// retcod = CAEN_DGTZ_WriteRegister(fHandle, Baseline_Ch5, fBaselineCh5);
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, Baseline_Ch5, &readBack);
-	TLOG(TINFO) << "DC offset, or baseline of ch5: 0x" << std::hex << readBack << std::dec;
+	TLOG(TINFO) << "DC offset, or baseline of ch5: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	// retcod = CAEN_DGTZ_WriteRegister(fHandle, Baseline_Ch6, fBaselineCh6);
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, Baseline_Ch6, &readBack);
-	TLOG(TINFO) << "DC offset, or baseline of ch6: 0x" << std::hex << readBack << std::dec;
+	TLOG(TINFO) << "DC offset, or baseline of ch6: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	// retcod = CAEN_DGTZ_WriteRegister(fHandle, Baseline_Ch7, fBaselineCh7);
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, Baseline_Ch7, &readBack);
-	TLOG(TINFO) << "DC offset, or baseline of ch7: 0x" << std::hex << readBack << std::dec;
+	TLOG(TINFO) << "DC offset, or baseline of ch7: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	// retcod = CAEN_DGTZ_WriteRegister(fHandle, Baseline_Ch8, fBaselineCh8);
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, Baseline_Ch8, &readBack);
-	TLOG(TINFO) << "DC offset, or baseline of ch8: 0x" << std::hex << readBack << std::dec;
+	TLOG(TINFO) << "DC offset, or baseline of ch8: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	// retcod = CAEN_DGTZ_WriteRegister(fHandle, Baseline_Ch9, fBaselineCh9);
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, Baseline_Ch9, &readBack);
-	TLOG(TINFO) << "DC offset, or baseline of ch9: 0x" << std::hex << readBack << std::dec;
+	TLOG(TINFO) << "DC offset, or baseline of ch9: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	// retcod = CAEN_DGTZ_WriteRegister(fHandle, Baseline_Ch10, fBaselineCh10);
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, Baseline_Ch10, &readBack);
-	TLOG(TINFO) << "DC offset, or baseline of ch10: 0x" << std::hex << readBack << std::dec;
+	TLOG(TINFO) << "DC offset, or baseline of ch10: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	// retcod = CAEN_DGTZ_WriteRegister(fHandle, Baseline_Ch11, fBaselineCh11);
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, Baseline_Ch11, &readBack);
-	TLOG(TINFO) << "DC offset, or baseline of ch11: 0x" << std::hex << readBack << std::dec;
+	TLOG(TINFO) << "DC offset, or baseline of ch11: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	// retcod = CAEN_DGTZ_WriteRegister(fHandle, Baseline_Ch12, fBaselineCh12);
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, Baseline_Ch12, &readBack);
-	TLOG(TINFO) << "DC offset, or baseline of ch12: 0x" << std::hex << readBack << std::dec;
+	TLOG(TINFO) << "DC offset, or baseline of ch12: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	// retcod = CAEN_DGTZ_WriteRegister(fHandle, Baseline_Ch13, fBaselineCh13);
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, Baseline_Ch13, &readBack);
-	TLOG(TINFO) << "DC offset, or baseline of ch13: 0x" << std::hex << readBack << std::dec;
+	TLOG(TINFO) << "DC offset, or baseline of ch13: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	// retcod = CAEN_DGTZ_WriteRegister(fHandle, Baseline_Ch14, fBaselineCh14);
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, Baseline_Ch14, &readBack);
-	TLOG(TINFO) << "DC offset, or baseline of ch14: 0x" << std::hex << readBack << std::dec;
+	TLOG(TINFO) << "DC offset, or baseline of ch14: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	// retcod = CAEN_DGTZ_WriteRegister(fHandle, Baseline_Ch15, fBaselineCh15);
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, Baseline_Ch15, &readBack);
-	TLOG(TINFO) << "DC offset, or baseline of ch15: 0x" << std::hex << readBack << std::dec;
+	TLOG(TINFO) << "DC offset, or baseline of ch15: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	// retcod = CAEN_DGTZ_WriteRegister(fHandle, Baseline_Ch16, fBaselineCh16);
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, Baseline_Ch16, &readBack);
-	TLOG(TINFO) << "DC offset, or baseline of ch16: 0x" << std::hex << readBack << std::dec;
+	TLOG(TINFO) << "DC offset, or baseline of ch16: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 
 	// test software trigger
 	// retcod = CAEN_DGTZ_ReadRegister(fHandle, SWTriggerValue, &readBack);
@@ -501,16 +525,15 @@ void CAENV1730Readout::ReadChannelBusyStatus(int handle, uint32_t ch, uint32_t& 
 // Following SPI code is from CAEN
 CAEN_DGTZ_ErrorCode CAENV1730Readout::ReadSPIRegister(int handle, uint32_t ch, uint32_t address, uint8_t* value)
 {
-	uint32_t            SPIBusy           = 1;
-	CAEN_DGTZ_ErrorCode retcod            = CAEN_DGTZ_Success;
-	uint32_t            SPIBusyAddr       = 0x1088 + (ch << 8);
-	uint32_t            addressingRegAddr = 0x80B4;
-	uint32_t            valueRegAddr      = 0x10B8 + (ch << 8);
-	uint32_t            val;
+	uint32_t SPIBusy           = 1;
+	uint32_t SPIBusyAddr       = 0x1088 + (ch << 8);
+	uint32_t addressingRegAddr = 0x80B4;
+	uint32_t valueRegAddr      = 0x10B8 + (ch << 8);
+	uint32_t val               = 0;
 
 	while(SPIBusy)
 	{
-		if((retcod = CAEN_DGTZ_ReadRegister(handle, SPIBusyAddr, &SPIBusy)) != CAEN_DGTZ_Success)
+		if(CAEN_DGTZ_ReadRegister(handle, SPIBusyAddr, &SPIBusy) != CAEN_DGTZ_Success)
 		{
 			return CAEN_DGTZ_CommError;
 		}
@@ -518,17 +541,17 @@ CAEN_DGTZ_ErrorCode CAENV1730Readout::ReadSPIRegister(int handle, uint32_t ch, u
 		SPIBusy = (SPIBusy >> 2) & 0x1;
 		if(!SPIBusy)
 		{
-			if((retcod = CAEN_DGTZ_WriteRegister(handle, addressingRegAddr, address)) != CAEN_DGTZ_Success)
+			if(CAEN_DGTZ_WriteRegister(handle, addressingRegAddr, address) != CAEN_DGTZ_Success)
 			{
 				return CAEN_DGTZ_CommError;
 			}
 
-			if((retcod = CAEN_DGTZ_ReadRegister(handle, valueRegAddr, &val)) != CAEN_DGTZ_Success)
+			if(CAEN_DGTZ_ReadRegister(handle, valueRegAddr, &val) != CAEN_DGTZ_Success)
 			{
 				return CAEN_DGTZ_CommError;
 			}
 		}
-		*value = (uint8_t)val;
+		*value = static_cast<uint8_t>(val);
 		usleep(1000);
 	}
 	return CAEN_DGTZ_Success;
@@ -536,8 +559,7 @@ CAEN_DGTZ_ErrorCode CAENV1730Readout::ReadSPIRegister(int handle, uint32_t ch, u
 
 CAEN_DGTZ_ErrorCode CAENV1730Readout::WriteSPIRegister(int handle, uint32_t ch, uint32_t address, uint8_t value)
 {
-	uint32_t            SPIBusy = 1;
-	CAEN_DGTZ_ErrorCode retcod  = CAEN_DGTZ_Success;
+	uint32_t SPIBusy = 1;
 
 	uint32_t SPIBusyAddr       = 0x1088 + (ch << 8);
 	uint32_t addressingRegAddr = 0x80B4;
@@ -545,7 +567,7 @@ CAEN_DGTZ_ErrorCode CAENV1730Readout::WriteSPIRegister(int handle, uint32_t ch, 
 
 	while(SPIBusy)
 	{
-		if((retcod = CAEN_DGTZ_ReadRegister(handle, SPIBusyAddr, &SPIBusy)) != CAEN_DGTZ_Success)
+		if(CAEN_DGTZ_ReadRegister(handle, SPIBusyAddr, &SPIBusy) != CAEN_DGTZ_Success)
 		{
 			return CAEN_DGTZ_CommError;
 		}
@@ -553,11 +575,11 @@ CAEN_DGTZ_ErrorCode CAENV1730Readout::WriteSPIRegister(int handle, uint32_t ch, 
 		SPIBusy = (SPIBusy >> 2) & 0x1;
 		if(!SPIBusy)
 		{
-			if((retcod = CAEN_DGTZ_WriteRegister(handle, addressingRegAddr, address)) != CAEN_DGTZ_Success)
+			if(CAEN_DGTZ_WriteRegister(handle, addressingRegAddr, address) != CAEN_DGTZ_Success)
 			{
 				return CAEN_DGTZ_CommError;
 			}
-			if((retcod = CAEN_DGTZ_WriteRegister(handle, valueRegAddr, (uint32_t)value)) != CAEN_DGTZ_Success)
+			if(CAEN_DGTZ_WriteRegister(handle, valueRegAddr, static_cast<uint32_t>(value)) != CAEN_DGTZ_Success)
 			{
 				return CAEN_DGTZ_CommError;
 			}
@@ -570,33 +592,34 @@ CAEN_DGTZ_ErrorCode CAENV1730Readout::WriteSPIRegister(int handle, uint32_t ch, 
 void artdaqcaen::CAENV1730Readout::SetLockTempCalibration(bool onOff, uint32_t ch)
 {
 	CAEN_DGTZ_ErrorCode retcod = CAEN_DGTZ_Success;
-	uint8_t             lock, ctrl;
+	uint8_t             lock   = 0;
+	uint8_t             ctrl   = 0;
 	TLOG_ARB(TINFO, TRACE_NAME) << "Locking Temperature Calibration Adjustments, channel " << ch << TLOG_ENDL;
 
 	// Following code comes from CAEN
 	// enter engineering functions
-	retcod = WriteSPIRegister(fHandle, ch, (uint32_t)0x7A, (uint8_t)0x59);
+	retcod = WriteSPIRegister(fHandle, ch, static_cast<uint32_t>(0x7A), static_cast<uint8_t>(0x59));
 	artdaqcaen::CAENDecoder::checkError(retcod, "LockTempCalibration", fBoardID);
 
-	retcod = WriteSPIRegister(fHandle, ch, (uint32_t)0x7A, (uint8_t)0x1A);
+	retcod = WriteSPIRegister(fHandle, ch, static_cast<uint32_t>(0x7A), static_cast<uint8_t>(0x1A));
 	artdaqcaen::CAENDecoder::checkError(retcod, "LockTempCalibration", fBoardID);
 
-	retcod = WriteSPIRegister(fHandle, ch, (uint32_t)0x7A, (uint8_t)0x11);
+	retcod = WriteSPIRegister(fHandle, ch, static_cast<uint32_t>(0x7A), static_cast<uint8_t>(0x11));
 	artdaqcaen::CAENDecoder::checkError(retcod, "LockTempCalibration", fBoardID);
 
-	retcod = WriteSPIRegister(fHandle, ch, (uint32_t)0x7A, (uint8_t)0xAC);
+	retcod = WriteSPIRegister(fHandle, ch, static_cast<uint32_t>(0x7A), static_cast<uint8_t>(0xAC));
 	artdaqcaen::CAENDecoder::checkError(retcod, "LockTempCalibration", fBoardID);
 
 	// read lock value
-	retcod = ReadSPIRegister(fHandle, ch, (uint32_t)0xA7, &lock);
+	retcod = ReadSPIRegister(fHandle, ch, static_cast<uint32_t>(0xA7), &lock);
 	artdaqcaen::CAENDecoder::checkError(retcod, "LockTempCalibration", fBoardID);
 
 	// write lock value
-	retcod = WriteSPIRegister(fHandle, ch, (uint32_t)0xA5, lock);
+	retcod = WriteSPIRegister(fHandle, ch, static_cast<uint32_t>(0xA5), lock);
 	artdaqcaen::CAENDecoder::checkError(retcod, "LockTempCalibration", fBoardID);
 
 	// enable lock
-	retcod = ReadSPIRegister(fHandle, ch, (uint32_t)0xA4, &ctrl);
+	retcod = ReadSPIRegister(fHandle, ch, static_cast<uint32_t>(0xA4), &ctrl);
 	artdaqcaen::CAENDecoder::checkError(retcod, "LockTempCalibration", fBoardID);
 
 	if(onOff)
@@ -607,10 +630,10 @@ void artdaqcaen::CAENV1730Readout::SetLockTempCalibration(bool onOff, uint32_t c
 	{
 		ctrl &= ~0x4;
 	}
-	retcod = WriteSPIRegister(fHandle, ch, (uint32_t)0xA4, ctrl);
+	retcod = WriteSPIRegister(fHandle, ch, static_cast<uint32_t>(0xA4), ctrl);
 	artdaqcaen::CAENDecoder::checkError(retcod, "LockTempCalibration", fBoardID);
 
-	retcod = ReadSPIRegister(fHandle, ch, (uint32_t)0xA4, &ctrl);
+	retcod = ReadSPIRegister(fHandle, ch, static_cast<uint32_t>(0xA4), &ctrl);
 	artdaqcaen::CAENDecoder::checkError(retcod, "LockTempCalibration", fBoardID);
 }
 
@@ -689,37 +712,38 @@ void artdaqcaen::CAENV1730Readout::Write_ADC_CalParams_V1730(int handle, int ch,
 	CAEN_DGTZ_ErrorCode retcod = CAEN_DGTZ_Success;
 	// Keep parameters frozen
 	retcod = WriteSPIRegister(handle, ch, 0xFE, 0x00);
-	TLOG(TINFO) << "Write_ADC-CalParams_ch" << ch << ": Params[0]=" << CalParams[0];
+	TLOG(TINFO) << "Write_ADC-CalParams_ch" << ch
+	            << ": Params[0]=" << CalParams[0];  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
 	artdaqcaen::CAENDecoder::checkError(retcod, "Write_ADC_CalParams_0x20", handle);
 	// write offset
-	 WriteSPIRegister(handle, ch, 0x20, CalParams[0]);
+	WriteSPIRegister(handle, ch, 0x20, CalParams[0]);  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
 
-	 WriteSPIRegister(handle, ch, 0x21, CalParams[1]);
+	WriteSPIRegister(handle, ch, 0x21, CalParams[1]);  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
 
-	 WriteSPIRegister(handle, ch, 0x26, CalParams[2]);
+	WriteSPIRegister(handle, ch, 0x26, CalParams[2]);  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
 
-	 WriteSPIRegister(handle, ch, 0x27, CalParams[3]);
+	WriteSPIRegister(handle, ch, 0x27, CalParams[3]);  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
 
 	// write gain
-	 WriteSPIRegister(handle, ch, 0x22, CalParams[4]);
+	WriteSPIRegister(handle, ch, 0x22, CalParams[4]);  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
 
-	 WriteSPIRegister(handle, ch, 0x23, CalParams[5]);
+	WriteSPIRegister(handle, ch, 0x23, CalParams[5]);  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
 
-	 WriteSPIRegister(handle, ch, 0x24, CalParams[6]);
+	WriteSPIRegister(handle, ch, 0x24, CalParams[6]);  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
 
-	 WriteSPIRegister(handle, ch, 0x28, CalParams[7]);
+	WriteSPIRegister(handle, ch, 0x28, CalParams[7]);  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
 
-	 WriteSPIRegister(handle, ch, 0x29, CalParams[8]);
+	WriteSPIRegister(handle, ch, 0x29, CalParams[8]);  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
 
-	 WriteSPIRegister(handle, ch, 0x2A, CalParams[9]);
+	WriteSPIRegister(handle, ch, 0x2A, CalParams[9]);  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
 
 	// write skew
-	 WriteSPIRegister(handle, ch, 0x70, CalParams[10]);
+	WriteSPIRegister(handle, ch, 0x70, CalParams[10]);  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
 
 	// Update parameters
-	 WriteSPIRegister(handle, ch, 0xFE, 0x01);
+	WriteSPIRegister(handle, ch, 0xFE, 0x01);
 
-	 WriteSPIRegister(handle, ch, 0xFE, 0x00);
+	WriteSPIRegister(handle, ch, 0xFE, 0x00);
 
 	// return CAEN_DGTZ_Success;
 }
@@ -731,14 +755,17 @@ void artdaqcaen::CAENV1730Readout::ConfigureSelfTriggerMode()
 	CAEN_DGTZ_ErrorCode retcod = CAEN_DGTZ_Success;
 	// uint32_t data,readBack;
 
-	retcod = CAEN_DGTZ_SetChannelSelfTrigger(fHandle, (CAEN_DGTZ_TriggerMode_t)fSelfTriggerMode, fSelfTriggerMask);
+	retcod = CAEN_DGTZ_SetChannelSelfTrigger(
+	    fHandle, static_cast<CAEN_DGTZ_TriggerMode_t>(fSelfTriggerMode), fSelfTriggerMask);
 	artdaqcaen::CAENDecoder::checkError(retcod, "SetSelfTriggerMask", fBoardID);
 }
 
 void artdaqcaen::CAENV1730Readout::ConfigureLVDS()
 {
-	CAEN_DGTZ_ErrorCode retcod = CAEN_DGTZ_Success;
-	uint32_t            data, readBack, ioMode;
+	CAEN_DGTZ_ErrorCode retcod   = CAEN_DGTZ_Success;
+	uint32_t            data     = 0;
+	uint32_t            readBack = 0;
+	uint32_t            ioMode   = 0;
 
 	// Always set output to "New LVDS features"
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_IO_CONTROL, &ioMode);
@@ -804,97 +831,122 @@ void artdaqcaen::CAENV1730Readout::ConfigureLVDS()
 	CheckReadback("FPOutputConfig", fBoardID, ioMode, readBack);
 
 	// Animesh & Aiwu add - to set/read registers for LVDS logic values setting
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_Logic_G1, fLVDSLogicValueG1);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_Logic_G2, fLVDSLogicValueG2);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_Logic_G3, fLVDSLogicValueG3);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_Logic_G4, fLVDSLogicValueG4);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_Logic_G5, fLVDSLogicValueG5);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_Logic_G6, fLVDSLogicValueG6);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_Logic_G7, fLVDSLogicValueG7);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_Logic_G8, fLVDSLogicValueG8);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_Logic_G1, fLVDSLogicValueG1);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_Logic_G2, fLVDSLogicValueG2);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_Logic_G3, fLVDSLogicValueG3);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_Logic_G4, fLVDSLogicValueG4);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_Logic_G5, fLVDSLogicValueG5);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_Logic_G6, fLVDSLogicValueG6);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_Logic_G7, fLVDSLogicValueG7);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_Logic_G8, fLVDSLogicValueG8);
 
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_Logic_G1, &readBack);
-	TLOG(TINFO) << "LVDS Logic for G1: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS Logic for G1: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_Logic_G2, &readBack);
-	TLOG(TINFO) << "LVDS  Logic for G2: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic for G2: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_Logic_G3, &readBack);
-	TLOG(TINFO) << "LVDS  Logic for G3: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic for G3: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_Logic_G4, &readBack);
-	TLOG(TINFO) << "LVDS  Logic for G4: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic for G4: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_Logic_G5, &readBack);
-	TLOG(TINFO) << "LVDS  Logic for G5: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic for G5: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_Logic_G6, &readBack);
-	TLOG(TINFO) << "LVDS  Logic for G6: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic for G6: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_Logic_G7, &readBack);
-	TLOG(TINFO) << "LVDS  Logic for G7: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic for G7: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_Logic_G8, &readBack);
-	TLOG(TINFO) << "LVDS  Logic for G8: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic for G8: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	// Animesh & Aiwu add ends
 
 	// Animesh & Aiwu add - to set/read registers for LVDS output width values setting
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch1, fLVDSOutWidthC1);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch2, fLVDSOutWidthC2);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch3, fLVDSOutWidthC3);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch4, fLVDSOutWidthC4);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch5, fLVDSOutWidthC5);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch6, fLVDSOutWidthC6);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch7, fLVDSOutWidthC7);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch8, fLVDSOutWidthC8);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch9, fLVDSOutWidthC9);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch10, fLVDSOutWidthC10);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch11, fLVDSOutWidthC11);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch12, fLVDSOutWidthC12);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch13, fLVDSOutWidthC13);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch14, fLVDSOutWidthC14);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch15, fLVDSOutWidthC15);
-	 CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch16, fLVDSOutWidthC16);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch1, fLVDSOutWidthC1);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch2, fLVDSOutWidthC2);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch3, fLVDSOutWidthC3);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch4, fLVDSOutWidthC4);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch5, fLVDSOutWidthC5);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch6, fLVDSOutWidthC6);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch7, fLVDSOutWidthC7);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch8, fLVDSOutWidthC8);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch9, fLVDSOutWidthC9);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch10, fLVDSOutWidthC10);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch11, fLVDSOutWidthC11);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch12, fLVDSOutWidthC12);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch13, fLVDSOutWidthC13);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch14, fLVDSOutWidthC14);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch15, fLVDSOutWidthC15);
+	CAEN_DGTZ_WriteRegister(fHandle, FP_LVDS_OutWidth_Ch16, fLVDSOutWidthC16);
 
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_OutWidth_Ch1, &readBack);
-	TLOG(TINFO) << "LVDS  Logic output width for Ch1: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic output width for Ch1: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_OutWidth_Ch2, &readBack);
-	TLOG(TINFO) << "LVDS  Logic output width for Ch2: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic output width for Ch2: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_OutWidth_Ch3, &readBack);
-	TLOG(TINFO) << "LVDS  Logic output width for Ch3: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic output width for Ch3: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_OutWidth_Ch4, &readBack);
-	TLOG(TINFO) << "LVDS  Logic output width for Ch4: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic output width for Ch4: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_OutWidth_Ch5, &readBack);
-	TLOG(TINFO) << "LVDS  Logic output width for Ch5: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic output width for Ch5: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_OutWidth_Ch6, &readBack);
-	TLOG(TINFO) << "LVDS  Logic output width for Ch6: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic output width for Ch6: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_OutWidth_Ch7, &readBack);
-	TLOG(TINFO) << "LVDS  Logic output width for Ch7: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic output width for Ch7: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_OutWidth_Ch8, &readBack);
-	TLOG(TINFO) << "LVDS  Logic output width for Ch8: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic output width for Ch8: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_OutWidth_Ch9, &readBack);
-	TLOG(TINFO) << "LVDS  Logic output width for Ch9: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic output width for Ch9: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_OutWidth_Ch10, &readBack);
-	TLOG(TINFO) << "LVDS  Logic output width for Ch10: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic output width for Ch10: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_OutWidth_Ch11, &readBack);
-	TLOG(TINFO) << "LVDS  Logic output width for Ch11: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic output width for Ch11: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_OutWidth_Ch12, &readBack);
-	TLOG(TINFO) << "LVDS  Logic output width for Ch12: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic output width for Ch12: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_OutWidth_Ch13, &readBack);
-	TLOG(TINFO) << "LVDS  Logic output width for Ch13: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic output width for Ch13: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_OutWidth_Ch14, &readBack);
-	TLOG(TINFO) << "LVDS  Logic output width for Ch14: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic output width for Ch14: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_OutWidth_Ch15, &readBack);
-	TLOG(TINFO) << "LVDS  Logic output width for Ch15: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic output width for Ch15: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, FP_LVDS_OutWidth_Ch16, &readBack);
-	TLOG(TINFO) << "LVDS  Logic output width for Ch16: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "LVDS  Logic output width for Ch16: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	// Animesh & Aiwu add ends
 
 	// Animesh & Aiwu add - test self trigger polarity
-	 CAEN_DGTZ_WriteRegister(fHandle, CONFIG_READ_ADDR, fSelfTrigBit);
+	CAEN_DGTZ_WriteRegister(fHandle, CONFIG_READ_ADDR, fSelfTrigBit);
 	retcod = CAEN_DGTZ_ReadRegister(fHandle, CONFIG_READ_ADDR, &readBack);
-	TLOG(TINFO) << "Address 0x8000, values inside: 0x" << std::hex << readBack << std::dec << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
+	TLOG(TINFO) << "Address 0x8000, values inside: 0x" << std::hex << readBack << std::dec
+	            << (retcod == CAEN_DGTZ_Success ? "" : " (error reading register)");
 	// Animesh & Aiwu end
 }  // NOLINT(readability/fn_size)
 
 void artdaqcaen::CAENV1730Readout::ConfigureRecordFormat()
 {
 	TLOG_ARB(TCONFIG, TRACE_NAME) << "ConfigureRecordFormat()" << TLOG_ENDL;
-	CAEN_DGTZ_ErrorCode retcode = CAEN_DGTZ_Success;
-	uint32_t            readback;
+	CAEN_DGTZ_ErrorCode retcode  = CAEN_DGTZ_Success;
+	uint32_t            readback = 0;
 
 	// channel masks for readout(?)
 	TLOG_ARB(TCONFIG, TRACE_NAME) << "SetChannelEnableMask " << fCAEN.channelEnableMask << TLOG_ENDL;
@@ -913,8 +965,8 @@ void artdaqcaen::CAENV1730Readout::ConfigureRecordFormat()
 	CheckReadback("RECORD_LENGTH", fBoardID, fCAEN.recordLength, readback);
 
 	// post trigger size
-	TLOG_ARB(TCONFIG, TRACE_NAME) << "SetPostTriggerSize " << (unsigned int)(fCAEN.postPercent) << TLOG_ENDL;
-	retcode = CAEN_DGTZ_SetPostTriggerSize(fHandle, (unsigned int)(fCAEN.postPercent));
+	TLOG_ARB(TCONFIG, TRACE_NAME) << "SetPostTriggerSize " << static_cast<unsigned int>(fCAEN.postPercent) << TLOG_ENDL;
+	retcode = CAEN_DGTZ_SetPostTriggerSize(fHandle, static_cast<unsigned int>(fCAEN.postPercent));
 	artdaqcaen::CAENDecoder::checkError(retcode, "SetPostTriggerSize", fBoardID);
 	retcode = CAEN_DGTZ_GetPostTriggerSize(fHandle, &readback);
 	artdaqcaen::CAENDecoder::checkError(retcode, "GetPostTriggerSize", fBoardID);
@@ -946,9 +998,9 @@ CAEN_DGTZ_ErrorCode artdaqcaen::CAENV1730Readout::WriteRegisterBitmask(int32_t  
                                                                        uint32_t bitmask)
 {
 	// int32_t ret = CAEN_DGTZ_Success;
-	CAEN_DGTZ_ErrorCode ret = CAEN_DGTZ_Success;
-	uint32_t            d32 = 0xFFFFFFFF;
-	uint32_t            d32Out;
+	CAEN_DGTZ_ErrorCode ret    = CAEN_DGTZ_Success;
+	uint32_t            d32    = 0xFFFFFFFF;
+	uint32_t            d32Out = 0;
 
 	ret = CAEN_DGTZ_ReadRegister(handle, address, &d32);
 	if(ret != CAEN_DGTZ_Success)
@@ -1021,32 +1073,31 @@ void artdaqcaen::CAENV1730Readout::ConfigureTrigger()
 {
 	TLOG_ARB(TCONFIG, TRACE_NAME) << "ConfigureTrigger()" << TLOG_ENDL;
 
-	CAEN_DGTZ_ErrorCode retcode = CAEN_DGTZ_Success;
-	uint32_t            readback;
-	uint32_t            addr;
+	CAEN_DGTZ_ErrorCode retcode  = CAEN_DGTZ_Success;
+	uint32_t            readback = 0;
+	uint32_t            addr     = 0;
 
 	// set the trigger configurations
 	TLOG_ARB(TCONFIG, TRACE_NAME) << "SetSWTriggerMode" << fCAEN.swTrgMode << TLOG_ENDL;
 	retcode = CAEN_DGTZ_SetSWTriggerMode(fHandle, static_cast<CAEN_DGTZ_TriggerMode_t>(fCAEN.swTrgMode));
 	artdaqcaen::CAENDecoder::checkError(retcode, "SetSWTriggerMode", fBoardID);
-	retcode = CAEN_DGTZ_GetSWTriggerMode(fHandle, reinterpret_cast<CAEN_DGTZ_TriggerMode_t*>(&readback));  // NOLINT
+	CAEN_DGTZ_GetSWTriggerMode(fHandle, reinterpret_cast<CAEN_DGTZ_TriggerMode_t*>(&readback));  // NOLINT
 	CheckReadback("SetSWTriggerMode", fBoardID, fCAEN.swTrgMode, readback);
 
 	TLOG_ARB(TCONFIG, TRACE_NAME) << "SetExtTriggerMode" << fCAEN.extTrgMode << TLOG_ENDL;
 	retcode = CAEN_DGTZ_SetExtTriggerInputMode(fHandle, static_cast<CAEN_DGTZ_TriggerMode_t>(fCAEN.extTrgMode));
 	artdaqcaen::CAENDecoder::checkError(retcode, "SetExtTriggerInputMode", fBoardID);
-	retcode =
-	    CAEN_DGTZ_GetExtTriggerInputMode(fHandle, reinterpret_cast<CAEN_DGTZ_TriggerMode_t*>(&readback));  // NOLINT
+	CAEN_DGTZ_GetExtTriggerInputMode(fHandle, reinterpret_cast<CAEN_DGTZ_TriggerMode_t*>(&readback));  // NOLINT
 	CheckReadback("SetExtTriggerInputMode", fBoardID, fCAEN.extTrgMode, readback);
 
 	for(uint32_t ch = 0; ch < fNChannels; ++ch)
 	{
 		TLOG_ARB(TCONFIG, TRACE_NAME) << "Set channel " << ch << " trigger threshold to " << fCAEN.triggerThresholds[ch]
 		                              << TLOG_ENDL;
-		retcode = CAEN_DGTZ_SetChannelTriggerThreshold(fHandle, ch, fCAEN.triggerThresholds[ch]);  // 0x8000
+		retcode = CAEN_DGTZ_SetChannelTriggerThreshold(fHandle, ch, fCAEN.triggerThresholds[ch]);  // NOLINT 0x8000
 		artdaqcaen::CAENDecoder::checkError(retcode, "SetChannelTriggerThreshold", fBoardID);
-		retcode = CAEN_DGTZ_GetChannelTriggerThreshold(fHandle, ch, &readback);
-		CheckReadback("SetChannelTriggerThreshold", fBoardID, fCAEN.triggerThresholds[ch], readback); // NOLINT
+		CAEN_DGTZ_GetChannelTriggerThreshold(fHandle, ch, &readback);
+		CheckReadback("SetChannelTriggerThreshold", fBoardID, fCAEN.triggerThresholds[ch], readback);  // NOLINT
 
 		// pulse width only set in pairs
 		/* //Aiwu commented out this because LVDS output width is set elsewhere in the ConfigureLVDS() function
@@ -1068,7 +1119,7 @@ void artdaqcaen::CAENV1730Readout::ConfigureTrigger()
 	for(uint32_t ch = 0; ch < CAENConfiguration::MAX_CHANNELS; ch++)
 	{
 		uint32_t address = TRG_OUT_WIDTH_CH | (ch << 8);
-		retcode          = CAEN_DGTZ_ReadRegister(fHandle, address, &readback);
+		CAEN_DGTZ_ReadRegister(fHandle, address, &readback);
 		CheckReadback("SetGlobalTriggerPulseWidth", fBoardID, fCAEN.triggerPulseWidth, readback);
 	}
 
@@ -1079,8 +1130,7 @@ void artdaqcaen::CAENV1730Readout::ConfigureTrigger()
 	TLOG_ARB(TCONFIG, TRACE_NAME) << "SetTriggerMode" << fCAEN.extTrgMode << TLOG_ENDL;
 	retcode = CAEN_DGTZ_SetExtTriggerInputMode(fHandle, static_cast<CAEN_DGTZ_TriggerMode_t>(fCAEN.extTrgMode));
 	artdaqcaen::CAENDecoder::checkError(retcode, "SetExtTriggerInputMode", fBoardID);
-	retcode =
-	    CAEN_DGTZ_GetExtTriggerInputMode(fHandle, reinterpret_cast<CAEN_DGTZ_TriggerMode_t*>(&readback));  // NOLINT
+	CAEN_DGTZ_GetExtTriggerInputMode(fHandle, reinterpret_cast<CAEN_DGTZ_TriggerMode_t*>(&readback));  // NOLINT
 	CheckReadback("SetExtTriggerInputMode", fBoardID, fCAEN.extTrgMode, readback);
 
 	TLOG_ARB(TCONFIG, TRACE_NAME) << "SetTriggerOverlap" << fCAEN.allowTriggerOverlap << TLOG_ENDL;
@@ -1127,7 +1177,7 @@ void artdaqcaen::CAENV1730Readout::ConfigureReadout()
 
 	// Global Registers
 	TLOG_ARB(TCONFIG, TRACE_NAME) << "SetDyanmicRange " << fCAEN.dynamicRange << TLOG_ENDL;
-	mask    = (uint32_t)(fCAEN.dynamicRange);
+	mask    = static_cast<uint32_t>(fCAEN.dynamicRange);
 	addr    = DYNAMIC_RANGE;
 	retcode = CAEN_DGTZ_WriteRegister(fHandle, addr, mask);
 	artdaqcaen::CAENDecoder::checkError(retcode, "SetDynamicRange", fBoardID);
@@ -1145,11 +1195,12 @@ void artdaqcaen::CAENV1730Readout::ConfigureReadout()
 
 	for(uint32_t ch = 0; ch < fNChannels; ++ch)
 	{
-		TLOG_ARB(TCONFIG, TRACE_NAME) << "Set channel " << ch << " DC offset to " << fCAEN.pedestal[ch] << TLOG_ENDL;
-		retcode = CAEN_DGTZ_SetChannelDCOffset(fHandle, ch, fCAEN.pedestal[ch]);
+		TLOG_ARB(TCONFIG, TRACE_NAME) << "Set channel " << ch << " DC offset to " << fCAEN.pedestal[ch]
+		                              << TLOG_ENDL;                               // NOLINT
+		retcode = CAEN_DGTZ_SetChannelDCOffset(fHandle, ch, fCAEN.pedestal[ch]);  // NOLINT
 		artdaqcaen::CAENDecoder::checkError(retcode, "SetChannelDCOffset", fBoardID);
-		retcode = CAEN_DGTZ_GetChannelDCOffset(fHandle, ch, &readback);
-		CheckReadback("SetChannelDCOffset", fBoardID, fCAEN.pedestal[ch], readback, ch);
+		CAEN_DGTZ_GetChannelDCOffset(fHandle, ch, &readback);
+		CheckReadback("SetChannelDCOffset", fBoardID, fCAEN.pedestal[ch], readback, ch);  // NOLINT
 	}
 
 	TLOG_ARB(TCONFIG, TRACE_NAME) << "ConfigureReadout() done." << TLOG_ENDL;
@@ -1207,7 +1258,7 @@ void artdaqcaen::CAENV1730Readout::start()
 	total_data_size     = 0;
 	last_sent_rwcounter = 0;
 
-	if((CAEN_DGTZ_AcqMode_t)(fCAEN.acqMode) == CAEN_DGTZ_AcqMode_t::CAEN_DGTZ_SW_CONTROLLED)
+	if(static_cast<CAEN_DGTZ_AcqMode_t>(fCAEN.acqMode) == CAEN_DGTZ_AcqMode_t::CAEN_DGTZ_SW_CONTROLLED)
 	{
 		CAEN_DGTZ_ErrorCode retcode = CAEN_DGTZ_Success;
 		TLOG_ARB(TSTART, TRACE_NAME) << "SWStartAcquisition" << TLOG_ENDL;

@@ -41,7 +41,7 @@ class CAENConfiguration
 	int      ioLevel;
 	int      nChannels;
 	int      triggerPolarity;
-	uint16_t triggerThresholds[MAX_CHANNELS]; // NOLINT(modernize-avoid-c-arrays)
+	uint16_t triggerThresholds[MAX_CHANNELS];  // NOLINT(modernize-avoid-c-arrays)
 	uint8_t  triggerPulseWidth;
 	int      extTrgMode;
 	int      swTrgMode;
@@ -55,10 +55,10 @@ class CAENConfiguration
 	int      readoutMode;
 	int      analogMode;
 	int      testPattern;
-	int      pedestal[MAX_CHANNELS]; // NOLINT(modernize-avoid-c-arrays)
-	int      channelEnable[MAX_CHANNELS]; // NOLINT(modernize-avoid-c-arrays)
-	int      channelSelfTrgLogic[MAX_CHANNELS / 2]; // NOLINT(modernize-avoid-c-arrays)
-	int      channelSelfTrgPulseType[MAX_CHANNELS / 2]; // NOLINT(modernize-avoid-c-arrays)
+	int      pedestal[MAX_CHANNELS];                     // NOLINT(modernize-avoid-c-arrays)
+	int      channelEnable[MAX_CHANNELS];                // NOLINT(modernize-avoid-c-arrays)
+	int      channelSelfTrgLogic[MAX_CHANNELS / 2];      // NOLINT(modernize-avoid-c-arrays)
+	int      channelSelfTrgPulseType[MAX_CHANNELS / 2];  // NOLINT(modernize-avoid-c-arrays)
 
 	uint32_t channelEnableMask;
 	uint32_t channelSelfTrgMask;
@@ -82,13 +82,14 @@ inline std::ostream& operator<<(std::ostream& os, const artdaqcaen::CAENConfigur
 	os << "  IOLevel (NIM or TTL)  " << e.ioLevel << " "
 	   << artdaqcaen::CAENDecoder::IOLevel(static_cast<CAEN_DGTZ_IOLevel_t>(e.ioLevel)) << std::endl;
 	os << "  TriggerPolarity       " << e.triggerPolarity << " "
-	   << artdaqcaen::CAENDecoder::TriggerPolarity(static_cast<CAEN_DGTZ_TriggerPolarity_t>(e.triggerPolarity)) << std::endl;
+	   << artdaqcaen::CAENDecoder::TriggerPolarity(static_cast<CAEN_DGTZ_TriggerPolarity_t>(e.triggerPolarity))
+	   << std::endl;
 	os << "  ExtTrgMode            " << e.extTrgMode << " "
 	   << artdaqcaen::CAENDecoder::TriggerMode((static_cast<CAEN_DGTZ_TriggerMode_t>(e.extTrgMode))) << std::endl;
 	os << "  SWTrgMode             " << e.swTrgMode << " "
 	   << artdaqcaen::CAENDecoder::TriggerMode((static_cast<CAEN_DGTZ_TriggerMode_t>(e.swTrgMode))) << std::endl;
 	for(int j = 0; j < artdaqcaen::CAENConfiguration::MAX_CHANNELS; j++)
-		os << "    Channel " << j << " Threshold " << e.triggerThresholds[j] << std::endl;
+		os << "    Channel " << j << " Threshold " << e.triggerThresholds[j] << std::endl;  // NOLINT
 	os << "  AcqMode               " << e.acqMode << " "
 	   << artdaqcaen::CAENDecoder::AcquisitionMode(static_cast<CAEN_DGTZ_AcqMode_t>(e.acqMode)) << std::endl;
 	os << "  DebugLevel            " << e.debugLevel << std::endl;
@@ -104,9 +105,9 @@ inline std::ostream& operator<<(std::ostream& os, const artdaqcaen::CAENConfigur
 		os << "    ChannelEnableMask   0x" << std::hex << e.channelEnableMask << std::dec << std::endl;
 		for(int j = 0; j < artdaqcaen::CAENConfiguration::MAX_CHANNELS; j++)
 		{
-			if(e.channelEnable[j])
+			if(e.channelEnable[j])  // NOLINT
 			{
-				os << "    Channel " << j << " Pedestal " << e.pedestal[j] << std::endl;
+				os << "    Channel " << j << " Pedestal " << e.pedestal[j] << std::endl;  // NOLINT
 			}
 		}
 	}
@@ -129,13 +130,14 @@ inline TraceStreamer& operator<<(TraceStreamer& ts, const artdaqcaen::CAENConfig
 	ts << "  IOLevel (NIM or TTL)  " << e.ioLevel << " "
 	   << artdaqcaen::CAENDecoder::IOLevel(static_cast<CAEN_DGTZ_IOLevel_t>(e.ioLevel)) << std::endl;
 	ts << "  TriggerPolarity       " << e.triggerPolarity << " "
-	   << artdaqcaen::CAENDecoder::TriggerPolarity(static_cast<CAEN_DGTZ_TriggerPolarity_t>(e.triggerPolarity)) << std::endl;
+	   << artdaqcaen::CAENDecoder::TriggerPolarity(static_cast<CAEN_DGTZ_TriggerPolarity_t>(e.triggerPolarity))
+	   << std::endl;
 	ts << "  ExtTrgMode            " << e.extTrgMode << " "
 	   << artdaqcaen::CAENDecoder::TriggerMode(static_cast<CAEN_DGTZ_TriggerMode_t>(e.extTrgMode)) << std::endl;
 	ts << "  SWTrgMode             " << e.swTrgMode << " "
 	   << artdaqcaen::CAENDecoder::TriggerMode(static_cast<CAEN_DGTZ_TriggerMode_t>(e.swTrgMode)) << std::endl;
 	for(int j = 0; j < artdaqcaen::CAENConfiguration::MAX_CHANNELS; j++)
-		ts << "    Channel " << j << " Threshold " << e.triggerThresholds[j] << std::endl;
+		ts << "    Channel " << j << " Threshold " << e.triggerThresholds[j] << std::endl;  // NOLINT
 	ts << "  AcqMode               " << e.acqMode << " "
 	   << artdaqcaen::CAENDecoder::AcquisitionMode(static_cast<CAEN_DGTZ_AcqMode_t>(e.acqMode)) << std::endl;
 	ts << "  DebugLevel            " << e.debugLevel << std::endl;
@@ -151,9 +153,9 @@ inline TraceStreamer& operator<<(TraceStreamer& ts, const artdaqcaen::CAENConfig
 		ts << "    ChannelEnableMask   0x" << std::hex << e.channelEnableMask << std::dec << std::endl;
 		for(int j = 0; j < artdaqcaen::CAENConfiguration::MAX_CHANNELS; j++)
 		{
-			if(e.channelEnable[j])
+			if(e.channelEnable[j])  // NOLINT
 			{
-				ts << "    Channel " << j << " Pedestal " << e.pedestal[j] << std::endl;
+				ts << "    Channel " << j << " Pedestal " << e.pedestal[j] << std::endl;  // NOLINT
 			}
 		}
 	}

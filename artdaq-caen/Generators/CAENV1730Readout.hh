@@ -189,7 +189,6 @@ class CAENV1730Readout : public artdaq::CommandableFragmentGenerator
 	uint32_t fSelfTriggerMode;
 	uint32_t fSelfTriggerMask;
 	uint32_t fModeLVDS;
-	uint32_t fTrigOutDelay;
 	uint32_t fTrigInLevel;
 	bool     fCombineReadoutWindows;
 	bool     fCalibrateOnConfig;
@@ -262,10 +261,8 @@ class CAENV1730Readout : public artdaq::CommandableFragmentGenerator
 	uint32_t last_sent_rwcounter;
 	uint32_t last_sent_ts;
 	uint32_t total_data_size;
-	// uint32_t event_size;
-	uint32_t n_readout_windows;
-	uint32_t ch_temps[CAENConfiguration::MAX_CHANNELS];
-	uint32_t ch_status[CAENConfiguration::MAX_CHANNELS];
+	uint32_t ch_temps[CAENConfiguration::MAX_CHANNELS]; // NOLINT
+	uint32_t ch_status[CAENConfiguration::MAX_CHANNELS]; // NOLINT
 
 	// functions
 	void Configure();

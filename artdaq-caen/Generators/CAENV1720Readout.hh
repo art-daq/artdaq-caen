@@ -154,8 +154,6 @@ class CAENV1720Readout : public artdaq::CommandableFragmentGenerator
 	bool     fSWTrigger;
 	uint32_t fSelfTriggerMode;
 	uint32_t fSelfTriggerMask;
-	uint32_t fModeLVDS;
-	uint32_t fTrigOutDelay;
 	uint32_t fTrigInLevel;
 	bool     fCombineReadoutWindows;
 	uint32_t fFragmentID;
@@ -185,9 +183,8 @@ class CAENV1720Readout : public artdaq::CommandableFragmentGenerator
 	uint32_t last_sent_ts;
 	uint32_t total_data_size;
 	// uint32_t event_size;
-	uint32_t n_readout_windows;
-	uint32_t ch_temps[CAENConfiguration::MAX_CHANNELS];
-	uint32_t ch_status[CAENConfiguration::MAX_CHANNELS];
+	uint32_t ch_temps[CAENConfiguration::MAX_CHANNELS];   // NOLINT
+	uint32_t ch_status[CAENConfiguration::MAX_CHANNELS];  // NOLINT
 
 	// functions
 	void Configure(uint32_t iboard);
@@ -210,7 +207,7 @@ class CAENV1720Readout : public artdaq::CommandableFragmentGenerator
 	share::WorkerThreadUPtr     GetData_thread_;
 	artdaqcaen::PoolBuffer      fPoolBuffer;
 	size_t                      fCircularBufferSize;
-	std::unique_ptr<uint16_t[]> fBuffer;
+	std::unique_ptr<uint16_t[]> fBuffer;  // NOLINT
 
 	std::unordered_map<uint32_t, artdaq::Fragment::timestamp_t> fTimestampMap;
 	mutable std::mutex                                          fTimestampMapMutex;
@@ -219,12 +216,6 @@ class CAENV1720Readout : public artdaq::CommandableFragmentGenerator
 	boost::posix_time::ptime         fTimePollEnd, fTimePollBegin;
 	boost::posix_time::ptime         fTimeEpoch;
 	boost::posix_time::time_duration fTimeDiffPollBegin, fTimeDiffPollEnd;
-
-	artdaq::Fragment::timestamp_t fTS;
-	uint64_t                      fMeanPollTime;
-	uint64_t                      fMeanPollTimeNS;
-	uint32_t                      fTTT;
-	long                          fTTT_ns;  // NOLINT
 
 	// maps, first index is fragment ID
 	std::map<int, bool>                          in_spill_;
@@ -235,7 +226,7 @@ class CAENV1720Readout : public artdaq::CommandableFragmentGenerator
 
 	double clock_ns_per_tick_;  // double just in case we use some non-standard clock frequency
 
-	void CheckReadback(std::string, int, uint32_t, uint32_t, int channelID = -1);
+	void CheckReadback(std::string label, uint32_t boardID, uint32_t wrote, uint32_t readback, int channelID = -1);
 
 	CAEN_DGTZ_ErrorCode WriteRegisterBitmask(int32_t handle, uint32_t address, uint32_t data, uint32_t bitmask);
 };

@@ -1,10 +1,15 @@
-#ifndef artdaq_caen_Overlays_FragmentType_hh
-#define artdaq_caen_Overlays_FragmentType_hh
+#ifndef ARTDAQ_CAEN_ARTDAQ_CAEN_OVERLAYS_FRAGMENTTYPE_HH_
+#define ARTDAQ_CAEN_ARTDAQ_CAEN_OVERLAYS_FRAGMENTTYPE_HH_
+
 #include "artdaq-core/Data/Fragment.hh"
+
+#include <map>
+#include <string>
+#include <vector>
 
 namespace artdaqcaen
 {
-std::vector<std::string> const names{"MISSED", "CAENV1720", "CAENV1730", "UNKNOWN"};
+std::vector<std::string> const names{"MISSED", "CAENV1720", "CAENV1730", "UNKNOWN"};  // NOLINT
 
 namespace detail
 {
@@ -42,4 +47,4 @@ std::string fragmentTypeToString(FragmentType val);
  */
 std::map<artdaq::Fragment::type_t, std::string> makeFragmentTypeMap();
 }  // namespace artdaqcaen
-#endif /* artdaq_caen_core_Overlays_FragmentType_hh */
+#endif  // ARTDAQ_CAEN_ARTDAQ_CAEN_OVERLAYS_FRAGMENTTYPE_HH_

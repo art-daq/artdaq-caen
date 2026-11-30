@@ -36,7 +36,7 @@
 namespace artdaqcaen
 {
 class CAENV1720Dump;
-}
+}  // namespace artdaqcaen
 
 /**************************************************************************************************/
 
@@ -82,7 +82,7 @@ class artdaqcaen::CAENV1720Dump : public art::EDAnalyzer
 
 	TH1F* hEventCounter;
 	TH1F* hTriggerTimeTag;
-	TH1S* h_wvfm_ev0[MAX_MAX_N_CHANNELS];
+	TH1S* h_wvfm_ev0[MAX_MAX_N_CHANNELS];  // NOLINT
 
 	TTree*                             fEventTree;
 	uint16_t                           fRun;
@@ -108,7 +108,7 @@ artdaqcaen::CAENV1720Dump::CAENV1720Dump(CAENV1720Dump::Parameters const& pset) 
 	MaxnChannels = pset().NumberOfChannels();
 	if(MaxnChannels > MAX_MAX_N_CHANNELS)
 	{
-		TLOG(TLVL_ERROR) << "MaxnChannels = " << (int)MaxnChannels << " exceeds maximum allowed size of "
+		TLOG(TLVL_ERROR) << "MaxnChannels = " << static_cast<int>(MaxnChannels) << " exceeds maximum allowed size of "
 		                 << MAX_MAX_N_CHANNELS;
 	}
 	waveform_length  = pset().WaveformLength();
@@ -124,7 +124,7 @@ void artdaqcaen::CAENV1720Dump::beginJob()
 	hTriggerTimeTag = tfs->make<TH1F>("hTriggerTimeTag", "Trigger Time Tag Histogram", 10, 2000000000, 4500000000);
 	for(int board = 0; board < number_of_boards; board++)
 		for(int ch = 0; ch < MaxnChannels; ch++)
-			h_wvfm_ev0[ch + board * MaxnChannels] =
+			h_wvfm_ev0[ch + board * MaxnChannels] =  // NOLINT
 			    tfs->make<TH1S>(TString::Format("h_wvfm_ev%d_board%d_ch%d", EventToPlot, board, ch),
 			                    TString::Format("Waveform for event %d, board %d, channel %d", EventToPlot, board, ch),
 			                    waveform_length,
@@ -142,7 +142,10 @@ void artdaqcaen::CAENV1720Dump::beginJob()
 	fEventTree->Branch("fFragmentID", &fFragmentID, "fFragmentID/s");
 }
 
-void artdaqcaen::CAENV1720Dump::endJob() { std::cout << "Ending CAENV1720Dump...\n"; }
+void artdaqcaen::CAENV1720Dump::endJob()
+{
+	std::cout << "Ending CAENV1720Dump...\n";  // NOLINT(runtime/output_format)
+}
 
 artdaqcaen::CAENV1720Dump::~CAENV1720Dump() {}
 
@@ -183,7 +186,7 @@ void artdaqcaen::CAENV1720Dump::analyze(const art::Event& evt)
 
 				// convert fragment access time to human-readable format
 				struct timespec ts = frag.atime();
-				char            buff[100];
+				char            buff[100];  // NOLINT
 				strftime(buff, sizeof buff, "%D %T", gmtime(&ts.tv_sec));
 
 				fTimestamp = frag.timestamp();
@@ -222,31 +225,32 @@ void artdaqcaen::CAENV1720Dump::analyze(const art::Event& evt)
 				uint32_t t0 = header.triggerTimeTag;
 				hEventCounter->Fill(header.eventCounter);
 				hTriggerTimeTag->Fill(t0);
-				nt_header->Fill(fEvent, header.eventCounter, t0);
+				nt_header->Fill(
+				    static_cast<float>(fEvent), static_cast<float>(header.eventCounter), static_cast<float>(t0));
 				nChannels = md->nChannels;
-				std::cout << "\tNumber of channels: " << nChannels << "\n";
+				std::cout << "\tNumber of channels: " << nChannels << "\n";  // NOLINT(runtime/output_format)
 
-				const int board = header.boardID;
+				const auto board = header.boardID;
 
 				//--get the number of 32-bit words (quad_bytes) from the header
 				uint32_t ev_size_quad_bytes         = header.eventSize;
 				uint32_t evt_header_size_quad_bytes = sizeof(CAENV1720EventHeader) / sizeof(uint32_t);
 				uint32_t data_size_double_bytes     = 2 * (ev_size_quad_bytes - evt_header_size_quad_bytes);
-				std::cout << "Data size = " << data_size_double_bytes << "\n";
+				std::cout << "Data size = " << data_size_double_bytes << "\n";  // NOLINT(runtime/output_format)
 				uint32_t wfm_length = data_size_double_bytes / nChannels;
-				std::cout << "Channel waveform length = " << wfm_length << "\n";
+				std::cout << "Channel waveform length = " << wfm_length << "\n";  // NOLINT(runtime/output_format)
 
 				//--store the tick value for each acquisition
 				fTicksVec.resize(wfm_length);
 
-				const uint16_t* data_begin =
-				    reinterpret_cast<const uint16_t*>(frag.dataBeginBytes() + sizeof(CAENV1720EventHeader));
+				const auto* data_begin =
+				    reinterpret_cast<const uint16_t*>(frag.dataBeginBytes() + sizeof(CAENV1720EventHeader));  // NOLINT
 
-				const uint16_t* value_ptr = data_begin;
+				const uint16_t* value_ptr = nullptr;
 				uint16_t        value     = 0;
 				size_t          ch_offset = 0;
 				//--loop over channels
-				std::cout << "Looping over " << nChannels << " channels\n";
+				std::cout << "Looping over " << nChannels << " channels\n";  // NOLINT(runtime/output_format)
 				for(size_t i_ch = 0; i_ch < nChannels; ++i_ch)
 				{
 					if(i_ch >= MaxnChannels)
@@ -256,7 +260,7 @@ void artdaqcaen::CAENV1720Dump::analyze(const art::Event& evt)
 						break;
 					}
 					fWvfmsVec[i_ch + nChannels * fFragmentID].resize(wfm_length);
-					ch_offset = (size_t)(i_ch * wfm_length);
+					ch_offset = i_ch * wfm_length;
 
 					//--loop over waveform samples
 					if(fEvent == EventToPlot)
@@ -264,11 +268,11 @@ void artdaqcaen::CAENV1720Dump::analyze(const art::Event& evt)
 						for(size_t i_t = 0; i_t < wfm_length; ++i_t)
 						{
 							fTicksVec[i_t] = t0 * Ttt_DownSamp + i_t;       // timestamps, event level
-							value_ptr      = data_begin + ch_offset + i_t;  // pointer arithmetic
+							value_ptr      = data_begin + ch_offset + i_t;  // NOLINT
 							value          = *(value_ptr);
 
-							h_wvfm_ev0[i_ch + board * MaxnChannels]->SetBinContent(i_t + 1, value);
-							fWvfmsVec[i_ch + nChannels * fFragmentID][i_t] = value;
+							h_wvfm_ev0[i_ch + board * MaxnChannels]->SetBinContent(i_t + 1, value);  // NOLINT
+							fWvfmsVec[i_ch + nChannels * fFragmentID][i_t] = value;                  // NOLINT
 						}
 					}  //--end loop samples
 				}  //--end loop channels
@@ -280,6 +284,6 @@ void artdaqcaen::CAENV1720Dump::analyze(const art::Event& evt)
 			TLOG(TLVL_INFO) << "This is not CAENV1720 fragment";
 		}
 	}  // loop over handles
-}  // analyze
+}  // NOLINT(readability/fn_size) analyze
 
 DEFINE_ART_MODULE(artdaqcaen::CAENV1720Dump)

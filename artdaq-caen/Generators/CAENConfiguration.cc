@@ -21,7 +21,7 @@ artdaqcaen::CAENConfiguration::CAENConfiguration(fhicl::ParameterSet const& ps)
     , postPercent(0)
     , irqWaitTime(0)
     , allowTriggerOverlap(true)
-    , usePedestals(0)
+    , usePedestals(false)
     , dacValue(0)
     , dynamicRange(0)
     , ioLevel(0)
@@ -64,13 +64,13 @@ artdaqcaen::CAENConfiguration::CAENConfiguration(fhicl::ParameterSet const& ps)
 	analogMode          = ps.get<int>("analogMode");
 	testPattern         = ps.get<int>("testPattern");
 
-	char tag[1024];
+	char tag[1024];  // NOLINT
 	channelEnableMask = 0;
 
 	for(int j = 0; j < MAX_CHANNELS; j++)
 	{
 		sprintf(tag, "triggerThreshold%d", j);
-		triggerThresholds[j] = ps.get<uint16_t>(tag);
+		triggerThresholds[j] = ps.get<uint16_t>(tag);  // NOLINT
 	}
 
 	if(enableReadout)
@@ -78,12 +78,12 @@ artdaqcaen::CAENConfiguration::CAENConfiguration(fhicl::ParameterSet const& ps)
 		for(int j = 0; j < MAX_CHANNELS; j++)
 		{
 			sprintf(tag, "channelEnable%d", j);
-			channelEnable[j] = ps.get<bool>(tag);
-			if(channelEnable[j])
+			channelEnable[j] = ps.get<bool>(tag);  // NOLINT
+			if(channelEnable[j])                   // NOLINT
 			{
 				channelEnableMask |= (1 << j);
 				sprintf(tag, "channelPedestal%d", j);
-				pedestal[j] = ps.get<int>(tag);
+				pedestal[j] = ps.get<int>(tag);  // NOLINT
 			}
 
 			/*

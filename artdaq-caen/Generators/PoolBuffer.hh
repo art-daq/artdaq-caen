@@ -1,5 +1,7 @@
-#ifndef _PoolBuffer_H_
-#define _PoolBuffer_H_
+#ifndef ARTDAQ_CAEN_ARTDAQ_CAEN_GENERATORS_POOLBUFFER_HH_
+#define ARTDAQ_CAEN_ARTDAQ_CAEN_GENERATORS_POOLBUFFER_HH_
+
+#include "TRACE/trace.h"
 
 #include <algorithm>
 #include <array>
@@ -8,26 +10,27 @@
 #include <condition_variable>
 #include <cstdlib>
 #include <list>
+#include <memory>
 #include <mutex>
 #include <queue>
 #include <sstream>
 #include <stack>
+#include <string>
 #include <thread>
 #include <utility>
+#include <vector>
 
-#include "trace.h"
-
-using namespace std::string_literals;
+using namespace std::string_literals;  // NOLINT
 
 namespace artdaqcaen
 {
-static constexpr uint64_t                max_buffer_size = 2 * 1024 * 1024 * 1024u;
-static constexpr uint64_t                redzone_size    = sizeof(uint64_t);
-static std::array<uint8_t, redzone_size> redzone_bytes   = {'r', 'e', 'd', '-', 'z', 'o', 'n', 'e'};
+static constexpr uint64_t                max_buffer_size = 2 * 1024 * 1024 * 1024u;                   // NOLINT
+static constexpr uint64_t                redzone_size    = sizeof(uint64_t);                          // NOLINT
+static std::array<uint8_t, redzone_size> redzone_bytes   = {'r', 'e', 'd', '-', 'z', 'o', 'n', 'e'};  // NOLINT
 
 class PoolBuffer
 {
-  private:
+  public:
 	struct DataBlock
 	{
 		DataBlock(uint8_t* begin_, uint8_t* end_, std::size_t size_, std::size_t data_size_, std::size_t index_)
@@ -40,7 +43,7 @@ class PoolBuffer
 
 		void verify_redzone()
 		{
-			if(!std::equal(redzone_bytes.begin(), redzone_bytes.end(), end - redzone_bytes.size()))
+			if(!std::equal(redzone_bytes.begin(), redzone_bytes.end(), end - redzone_bytes.size()))  // NOLINT
 			{
 				TLOG(TLVL_ERROR) << __func__ << ": Redzone was overwritten; DataBlock.index=" << index;
 				throw std::overflow_error("Redzone was overwritten; DataBlock.index="s + std::to_string(index));
@@ -72,7 +75,6 @@ class PoolBuffer
 		DEBUGINFO = 11,
 	};
 
-  public:
 	template<typename T>
 	struct DataRange
 	{
@@ -81,7 +83,6 @@ class PoolBuffer
 		typename T::iterator end;
 	};
 
-  public:
 	bool isEmpty() const
 	{
 		std::lock_guard<std::mutex> lock(_freeDataBlocks_mutex);
@@ -163,9 +164,8 @@ class PoolBuffer
 	PoolBuffer& operator=(const PoolBuffer&) = delete;
 	PoolBuffer(PoolBuffer&&)                 = delete;
 	PoolBuffer& operator=(PoolBuffer&&)      = delete;
-	~PoolBuffer() { deallocate(); };
+	~PoolBuffer() { deallocate(); }
 
-	// private:
 	std::shared_ptr<DataBlock> takeFreeBlock()
 	{
 		std::shared_ptr<DataBlock>  block{nullptr};
@@ -238,13 +238,12 @@ class PoolBuffer
 		}
 		_allDataBlocks.clear();
 		_rawPoolBuffer.reset(nullptr);
-		_rawPoolBuffer = 0;
+		_rawPoolBuffer = nullptr;
 		_blockCount    = 0;
 		_blockSize     = 0;
 		TLOG(TLVL_INFO) << __func__ << ": Deallocated PoolBuffer";
 	}
 
-  private:
 	std::size_t _blockCount         = 0;
 	std::size_t _blockSize          = 0;
 	std::size_t _poolBufferSize     = 0;
@@ -268,7 +267,7 @@ class PoolBuffer
 	std::list<std::shared_ptr<DataBlock>>  _allDataBlocks;
 	mutable std::mutex                     _allDataBlocks_mutex;
 
-	std::unique_ptr<uint8_t[]> _rawPoolBuffer = {nullptr};
+	std::unique_ptr<uint8_t[]> _rawPoolBuffer = {nullptr};  // NOLINT
 };
 
 template<typename T>
@@ -298,7 +297,7 @@ std::size_t PoolBuffer::write(const DataRange<T>& range)
 		return 0;
 
 	assert(range_size <= block->size);
-	auto block_begin = (range_value_type*)block->begin;
+	auto block_begin = reinterpret_cast<range_value_type*>(block->begin);  // NOLINT
 	std::copy(range.begin, range.end, block_begin);
 	block->data_size = range_size;
 	_totalBytesWritten += range_size;
@@ -341,8 +340,8 @@ std::size_t PoolBuffer::read(DataRange<T>& range)
 	if(_enableRedzones != 0)
 		block->verify_redzone();
 
-	auto block_begin = (range_value_type*)block->begin;
-	std::copy(block_begin, block_begin + range_length, range.begin);
+	auto block_begin = reinterpret_cast<range_value_type*>(block->begin);  // NOLINT
+	std::copy(block_begin, block_begin + range_length, range.begin);       // NOLINT
 	block->clear_data();
 
 	_totalBytesRead += range_size;
@@ -386,17 +385,17 @@ inline std::size_t PoolBuffer::allocate(std::size_t block_size,
 	auto buf = _rawPoolBuffer.get();
 
 	for(std::size_t i = 0; i < _poolBufferSize; i += 64)
-		buf[i] = '*';
+		buf[i] = '*';  // NOLINT
 
 	for(std::size_t i = 0; i < _blockCount; i++)
 	{
 		_allDataBlocks.push_front(
-		    std::make_shared<DataBlock>(buf + i * block_size, buf + (i + 1) * block_size, _blockSize, i, 0));
+		    std::make_shared<DataBlock>(buf + i * block_size, buf + (i + 1) * block_size, _blockSize, i, 0));  // NOLINT
 		if(_enableRedzones != 0)
 		{
 			std::copy(redzone_bytes.begin(),
 			          redzone_bytes.end(),
-			          _allDataBlocks.front()->begin + (block_size - redzone_bytes.size()));
+			          _allDataBlocks.front()->begin + (block_size - redzone_bytes.size()));  // NOLINT
 		}
 	}
 	for(auto& block : _allDataBlocks)
@@ -405,4 +404,4 @@ inline std::size_t PoolBuffer::allocate(std::size_t block_size,
 	return _poolBufferSize;
 }
 }  // namespace artdaqcaen
-#endif  // _PoolBuffer_H_
+#endif  // ARTDAQ_CAEN_ARTDAQ_CAEN_GENERATORS_POOLBUFFER_HH_

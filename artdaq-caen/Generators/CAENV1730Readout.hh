@@ -2,8 +2,8 @@
 //  emphatic-artdaq/Generators/CAENV1730Readout.hh
 //
 
-#ifndef artdaq_caen_Generators_CAENV1730Readout_hh
-#define artdaq_caen_Generators_CAENV1730Readout_hh
+#ifndef ARTDAQ_CAEN_ARTDAQ_CAEN_GENERATORS_CAENV1730READOUT_HH_
+#define ARTDAQ_CAEN_ARTDAQ_CAEN_GENERATORS_CAENV1730READOUT_HH_
 
 #include "artdaq-core/Data/Fragment.hh"
 #include "artdaq/Generators/CommandableFragmentGenerator.hh"
@@ -20,6 +20,7 @@
 #include "PoolBuffer.hh"
 #include "workerThread.hh"
 
+#include <memory>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -188,7 +189,6 @@ class CAENV1730Readout : public artdaq::CommandableFragmentGenerator
 	uint32_t fSelfTriggerMode;
 	uint32_t fSelfTriggerMask;
 	uint32_t fModeLVDS;
-	uint32_t fTrigOutDelay;
 	uint32_t fTrigInLevel;
 	bool     fCombineReadoutWindows;
 	bool     fCalibrateOnConfig;
@@ -261,10 +261,8 @@ class CAENV1730Readout : public artdaq::CommandableFragmentGenerator
 	uint32_t last_sent_rwcounter;
 	uint32_t last_sent_ts;
 	uint32_t total_data_size;
-	// uint32_t event_size;
-	uint32_t n_readout_windows;
-	uint32_t ch_temps[CAENConfiguration::MAX_CHANNELS];
-	uint32_t ch_status[CAENConfiguration::MAX_CHANNELS];
+	uint32_t ch_temps[CAENConfiguration::MAX_CHANNELS]; // NOLINT
+	uint32_t ch_status[CAENConfiguration::MAX_CHANNELS]; // NOLINT
 
 	// functions
 	void Configure();
@@ -304,13 +302,13 @@ class CAENV1730Readout : public artdaq::CommandableFragmentGenerator
 	uint64_t                      fMeanPollTime;
 	uint64_t                      fMeanPollTimeNS;
 	uint32_t                      fTTT;
-	long                          fTTT_ns;
+	long                          fTTT_ns;  // NOLINT
 
-	void CheckReadback(std::string, int, uint32_t, uint32_t, int channelID = -1);
+	void CheckReadback(std::string label, uint32_t boardID, uint32_t wrote, uint32_t readback, int channelID = -1);
 
 	CAEN_DGTZ_ErrorCode WriteRegisterBitmask(int32_t handle, uint32_t address, uint32_t data, uint32_t bitmask);
 };
 
 }  // namespace artdaqcaen
 
-#endif
+#endif  // ARTDAQ_CAEN_ARTDAQ_CAEN_GENERATORS_CAENV1730READOUT_HH_

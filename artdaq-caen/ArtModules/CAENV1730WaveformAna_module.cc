@@ -32,7 +32,9 @@
 namespace artdaqcaen
 {
 class CAENV1730WaveformAna;
-}
+}  // namespace artdaqcaen
+
+// NOLINTBEGIN(runtime/output_format)
 
 /*****/
 
@@ -91,7 +93,9 @@ void artdaqcaen::CAENV1730WaveformAna::analyze(art::Event const& evt)
 		std::cout << "\tFrom header, event counter is " << header.eventCounter << std::endl;
 		std::cout << "\tFrom header, triggerTimeTag is " << header.triggerTimeTag << std::endl;
 
-		nt_header->Fill(eventNumber, header.eventCounter, header.triggerTimeTag);
+		nt_header->Fill(static_cast<float>(eventNumber),
+		                static_cast<float>(header.eventCounter),
+		                static_cast<float>(header.triggerTimeTag));
 
 		// get the number of 32-bit words from the header
 		size_t const& ev_size(header.eventSize);
@@ -100,8 +104,9 @@ void artdaqcaen::CAENV1730WaveformAna::analyze(art::Event const& evt)
 		fWvfmsVec.resize(nChannels);
 
 		// use that to get the number of 16-bit words for each channel
-		size_t          n_samples = (ev_size - sizeof(CAENV1730EventHeader) / sizeof(uint32_t)) * 2 / nChannels;
-		const uint16_t* data = reinterpret_cast<const uint16_t*>(frag.dataBeginBytes() + sizeof(CAENV1730EventHeader));
+		size_t      n_samples = (ev_size - sizeof(CAENV1730EventHeader) / sizeof(uint32_t)) * 2 / nChannels;
+		const auto* data =
+		    reinterpret_cast<const uint16_t*>(frag.dataBeginBytes() + sizeof(CAENV1730EventHeader));  // NOLINT
 
 		for(size_t i_ch = 0; i_ch < nChannels; ++i_ch)
 		{
@@ -111,28 +116,35 @@ void artdaqcaen::CAENV1730WaveformAna::analyze(art::Event const& evt)
 			for(size_t i_t = 0; i_t < n_samples; ++i_t)
 			{
 				if(i_t % 2 == 0)
-					fWvfmsVec[i_ch][i_t] = *(data + n_samples + i_t + 1);
+					fWvfmsVec[i_ch][i_t] = *(data + n_samples + i_t + 1);  // NOLINT
 				else if(i_t % 2 == 1)
-					fWvfmsVec[i_ch][i_t] = *(data + n_samples + i_t - 1);
+					fWvfmsVec[i_ch][i_t] = *(data + n_samples + i_t - 1);  // NOLINT
 			}
 
 			// by here you have a vector<uint16_t> that is the waveform, in fWvfmsVec[i_ch]
 
 			// get mean
-			float wvfm_mean =
-			    std::accumulate(fWvfmsVec[i_ch].begin(), fWvfmsVec[i_ch].end(), 0.0) / fWvfmsVec[i_ch].size();
+			float wvfm_mean = static_cast<float>(std::accumulate(fWvfmsVec[i_ch].begin(), fWvfmsVec[i_ch].end(), 0.0) /
+			                                     fWvfmsVec[i_ch].size());
 
 			// get rms
 			float wvfm_rms = 0.0;
 			for(auto const& val : fWvfmsVec[i_ch])
-				wvfm_rms += (val - wvfm_mean) * (val - wvfm_mean);
+				wvfm_rms += (val - wvfm_mean) * (val - wvfm_mean);  // NOLINT
 			wvfm_rms = std::sqrt(wvfm_rms / fWvfmsVec[i_ch].size());
 
-			nt_wvfm->Fill(
-			    eventNumber, header.eventCounter, header.triggerTimeTag, i_ch, wvfm_mean, wvfm_rms, md->chTemps[i_ch]);
+			nt_wvfm->Fill(static_cast<float>(eventNumber),
+			              static_cast<float>(header.eventCounter),
+			              static_cast<float>(header.triggerTimeTag),
+			              i_ch,
+			              wvfm_mean,
+			              wvfm_rms,
+			              static_cast<float>(md->chTemps[i_ch]));  // NOLINT
 		}
 	}
 }
 
 DEFINE_ART_MODULE(artdaqcaen::CAENV1730WaveformAna)
 // this is where the name is specified
+
+// NOLINTEND(runtime/output_format)

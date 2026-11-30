@@ -1,13 +1,15 @@
 //
 //  CAENException.h (W.Badgett)
 //
-#ifndef _CAEN_EXCEPTION_H
-#define _CAEN_EXCEPTION_H
+#ifndef ARTDAQ_CAEN_ARTDAQ_CAEN_GENERATORS_CAENEXCEPTION_HH_
+#define ARTDAQ_CAEN_ARTDAQ_CAEN_GENERATORS_CAENEXCEPTION_HH_
 
-#include <iostream>
 #include "CAENDecoder.hh"
 #include "CAENDigitizerType.h"
 #include "messagefacility/MessageLogger/MessageLogger.h"
+
+#include <iostream>
+#include <string>
 
 namespace artdaqcaen
 {
@@ -16,9 +18,9 @@ class CAENException : public std::exception
   public:
 	CAEN_DGTZ_ErrorCode error;
 	std::string         label;
-	int                 boardId;
+	uint32_t            boardId;
 
-	CAENException(CAEN_DGTZ_ErrorCode error_, std::string label_, int boardId_);
+	CAENException(CAEN_DGTZ_ErrorCode error_, std::string label_, uint32_t boardId_);
 
 	void print(std::ostream& os = std::cout);
 	using std::exception::what;
@@ -28,4 +30,4 @@ class CAENException : public std::exception
 
 std::ostream& operator<<(std::ostream& s, const artdaqcaen::CAENException& e);
 
-#endif
+#endif  // ARTDAQ_CAEN_ARTDAQ_CAEN_GENERATORS_CAENEXCEPTION_HH_

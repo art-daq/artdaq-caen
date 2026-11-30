@@ -271,10 +271,10 @@ void artdaqcaen::CAENV1720Dump::analyze(const art::Event& evt)
 							fWvfmsVec[i_ch + nChannels * fFragmentID][i_t] = value;
 						}
 					}  //--end loop samples
-				}      //--end loop channels
+				}  //--end loop channels
 				fEventTree->Fill();
 			}  // loop over fragments
-		}      // valid handle
+		}  // valid handle
 		else
 		{
 			TLOG(TLVL_INFO) << "This is not CAENV1720 fragment";

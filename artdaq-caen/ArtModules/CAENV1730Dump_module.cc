@@ -227,7 +227,7 @@ void artdaqcaen::CAENV1730Dump::analyze(const art::Event& evt)
 				// dumpouttext<<std::endl;
 				firstEvt = false;
 			}  //--end loop channels
-		}      //--end loop fragments
+		}  //--end loop fragments
 
 		// dumpouttext.close();
 

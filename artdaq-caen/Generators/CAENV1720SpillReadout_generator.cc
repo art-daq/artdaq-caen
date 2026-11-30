@@ -99,7 +99,7 @@ artdaqcaen::CAENV1720SpillReadout::CAENV1720SpillReadout(fhicl::ParameterSet con
 				abort();
 			}
 		}  // end loop over board (in link)
-	}      // end loop over links
+	}  // end loop over links
 
 	// Old version without loop:
 	// TLOG(TCONFIG) << ": Using BoardID=" << fBoardID << " with NChannels="

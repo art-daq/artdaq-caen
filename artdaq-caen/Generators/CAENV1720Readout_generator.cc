@@ -1610,7 +1610,7 @@ bool artdaqcaen::CAENV1720Readout::readSingleWindowFragments(artdaq::FragmentPtr
 			spill_start_timestamp_[thisFragmentID] = ts_frag;
 		}
 		const uint64_t rollover_shift = (ts_frag >= spill_start_timestamp_[thisFragmentID]) ? 0 : 0x7fffffff;  // 2³¹–1
-		uint64_t fragment_timestamp =
+		uint64_t       fragment_timestamp =
 		    (ts_frag + rollover_shift - spill_start_timestamp_[thisFragmentID]) * clock_ns_per_tick_;
 		// fragment_timestamp += (static_cast<uint64_t>(subrun_number_) << 48);
 		fragment_uptr->setTimestamp(fragment_timestamp);

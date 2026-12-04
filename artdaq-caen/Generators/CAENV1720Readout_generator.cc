@@ -1686,9 +1686,7 @@ bool artdaqcaen::CAENV1720Readout::readSingleWindowFragments(artdaq::FragmentPtr
 }
 
 bool artdaqcaen::CAENV1720Readout::readCombinedWindowFragments(artdaq::FragmentPtrs&)
-{
-	throw std::runtime_error("Implement me correctly!");
-}
+{ throw std::runtime_error("Implement me correctly!"); }
 
 void artdaqcaen::CAENV1720Readout::CheckReadback(
     std::string label, int boardID, uint32_t wrote, uint32_t readback, int channelID)

@@ -15,7 +15,7 @@
 #include <thread>
 #include <utility>
 
-#include "trace.h"
+#include "TRACE/trace.h"
 
 using namespace std::string_literals;
 

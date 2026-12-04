@@ -15,7 +15,7 @@
 #include <thread>
 #include <utility>
 
-#include "trace.h"
+#include "TRACE/trace.h"
 
 using namespace std::string_literals;
 
@@ -154,9 +154,7 @@ class PoolBuffer
 
 	template<typename T>
 	static DataRange<T> make_DataRange(T& t)
-	{
-		return DataRange<T>{t.begin(), t.end()};
-	}
+	{ return DataRange<T>{t.begin(), t.end()}; }
 
 	PoolBuffer()                             = default;
 	PoolBuffer(const PoolBuffer&)            = delete;

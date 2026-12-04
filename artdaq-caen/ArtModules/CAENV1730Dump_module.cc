@@ -48,7 +48,7 @@ class artdaqcaen::CAENV1730Dump : public art::EDAnalyzer
 		fhicl::Atom<art::InputTag> DataLabel{fhicl::Name("data_label"),
 		                                     fhicl::Comment("Tag for the input data product")};
 		fhicl::Atom<int>           Shift{fhicl::Name("shift_fragment_id"),
-                               fhicl::Comment("Number to subtract to the fragment_id")};
+		                                 fhicl::Comment("Number to subtract to the fragment_id")};
 	};  //--configuration
 	using Parameters = art::EDAnalyzer::Table<Config>;
 

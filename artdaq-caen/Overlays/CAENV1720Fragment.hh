@@ -70,9 +70,7 @@ struct artdaqcaen::CAENV1720FragmentMetadata
 	                          uint32_t ts_ns,
 	                          uint32_t chtemp[CAEN_V1720_MAX_CHANNELS])  // NOLINT
 	    : boardID(bid), nChannels(nc), nSamples(ns), timeStampSec(ts_s), timeStampNSec(ts_ns)
-	{
-		memcpy(chTemps, chtemp, CAEN_V1720_MAX_CHANNELS * sizeof(uint32_t));
-	}
+	{ memcpy(chTemps, chtemp, CAEN_V1720_MAX_CHANNELS * sizeof(uint32_t)); }
 
 	size_t ExpectedDataSize() const { return (sizeof(CAENV1720EventHeader) + nChannels * nSamples * sizeof(uint16_t)); }
 };
@@ -84,9 +82,7 @@ class artdaqcaen::CAENV1720Fragment
 	CAENV1720Fragment(artdaq::Fragment const& f) : fFragment(f) {}
 
 	CAENV1720FragmentMetadata const* Metadata() const
-	{
-		return fFragment.metadata<artdaqcaen::CAENV1720FragmentMetadata>();
-	}
+	{ return fFragment.metadata<artdaqcaen::CAENV1720FragmentMetadata>(); }
 
 	CAENV1720Event const* Event() const
 	{

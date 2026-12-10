@@ -800,7 +800,7 @@ void artdaqcaen::CAENV1720Readout::ConfigureReadout(uint32_t iboard)
 		retcode = CAEN_DGTZ_SetChannelDCOffset(fHandle[fBoardID], ch, fCAEN.pedestal[ch]);
 		artdaqcaen::CAENDecoder::checkError(retcode, "SetChannelDCOffset", fBoardID);
 		CAEN_DGTZ_GetChannelDCOffset(fHandle[fBoardID], ch, &readback);
-		CheckReadback("SetChannelDCOffset", fBoardID, fCAEN.pedestal[ch], readback, ch);
+		CheckReadback("SetChannelDCOffset", fBoardID, fCAEN.pedestal[ch], readback, static_cast<int>(ch));
 	}
 
 	TLOG_ARB(TCONFIG, TRACE_NAME) << "ConfigureReadout() done." << TLOG_ENDL;
@@ -1561,7 +1561,7 @@ bool artdaqcaen::CAENV1720Readout::readSingleWindowFragments(artdaq::FragmentPtr
 		// an alternative would be to use any fragmentID but that could fail in
 		// case the very first spill misses some fragments.
 		// This method would fail only if first fragmentID board was completely dead
-		if(in_spill_[fFragmentID] == true &&
+		if(in_spill_[static_cast<int>(fFragmentID)] == true &&
 		   std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - last_frag_time_)
 		           .count() > spill_timeout_ms_)
 		{
@@ -1622,7 +1622,7 @@ bool artdaqcaen::CAENV1720Readout::readSingleWindowFragments(artdaq::FragmentPtr
 		                   << " readoutwindow_event_counter = " << readoutwindow_event_counter;
 
 		// TML: setting fragment ID with header board ID
-		const int& thisFragmentID = header->boardID;
+		const int& thisFragmentID = static_cast<int>(header->boardID);
 		fragment_uptr->setFragmentID(header->boardID);
 
 		// AA: compute timestamp for EMPHATIC 2022
@@ -1636,8 +1636,8 @@ bool artdaqcaen::CAENV1720Readout::readSingleWindowFragments(artdaq::FragmentPtr
 			spill_start_timestamp_[thisFragmentID] = ts_frag;
 		}
 		const uint64_t rollover_shift = (ts_frag >= spill_start_timestamp_[thisFragmentID]) ? 0 : 0x7fffffff;  // 2³¹–1
-		uint64_t       fragment_timestamp =
-		    (ts_frag + rollover_shift - spill_start_timestamp_[thisFragmentID]) * clock_ns_per_tick_;
+		auto       fragment_timestamp =
+		    static_cast<uint64_t>(static_cast<double>(ts_frag + rollover_shift - spill_start_timestamp_[thisFragmentID]) * clock_ns_per_tick_);
 		// fragment_timestamp += (static_cast<uint64_t>(subrun_number_) << 48);
 		fragment_uptr->setTimestamp(fragment_timestamp);
 

@@ -12,7 +12,7 @@ cmake_minimum_required (VERSION 3.19 FATAL_ERROR)
 
 find_package(cetmodules 3.16.00 REQUIRED)
 
-project(artdaq-caen VERSION 1.03.01)
+project(artdaq-caen VERSION 1.04.00)
 
 include(CetCMakeEnv)
 include(SetCompilerFlags)
@@ -38,9 +38,9 @@ cet_set_compiler_flags(DIAGS VIGILANT
  find_package( artdaq-utilities 3.05.00 REQUIRED QUIET)
 
 #CAEN libraries
-find_package( caenvmelib v2_50 )
-find_package( caencomm v1_2a )
-find_package( caendigitizer v2_7_2 )
+find_package( caenvmelib v2_50 REQUIRED)
+find_package( caencomm v1_2a REQUIRED)
+find_package( caendigitizer v2_7_2 REQUIRED)
 
 include(BuildPlugins)
 

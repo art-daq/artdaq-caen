@@ -58,7 +58,8 @@ artdaqcaen::CAENV1720SpillReadout::CAENV1720SpillReadout(fhicl::ParameterSet con
 
 			TLOG(TDEBUG) << " Calling CAEN_DGTZ_OpenDigitizer(" << CAEN_DGTZ_OpticalLink << ", " << ilink << ", "
 			             << iboard << ", " << 0 << " , " << fHandle[fBoardID] << ")";  // AA: debug
-			retcode = CAEN_DGTZ_OpenDigitizer(CAEN_DGTZ_OpticalLink, static_cast<int>(ilink), static_cast<int>(iboard), 0, &fHandle[fBoardID]);
+			retcode = CAEN_DGTZ_OpenDigitizer(
+			    CAEN_DGTZ_OpticalLink, static_cast<int>(ilink), static_cast<int>(iboard), 0, &fHandle[fBoardID]);
 			TLOG(TDEBUG) << "BoardID: " << fBoardID << " fHandle: " << fHandle[fBoardID];  // TML debug
 
 			fOK = true;
@@ -180,8 +181,8 @@ void artdaqcaen::CAENV1720SpillReadout::configureInterrupts(unsigned int iboard)
 	uint16_t            eventNumber       = 1;
 	uint16_t            eventNumberOut    = 0;
 	CAEN_DGTZ_IRQMode_t mode              = CAEN_DGTZ_IRQ_MODE_RORA;
-	CAEN_DGTZ_IRQMode_t modeOut = CAEN_DGTZ_IRQ_MODE_RORA;
-	CAEN_DGTZ_ErrorCode retcode = CAEN_DGTZ_Success;
+	CAEN_DGTZ_IRQMode_t modeOut           = CAEN_DGTZ_IRQ_MODE_RORA;
+	CAEN_DGTZ_ErrorCode retcode           = CAEN_DGTZ_Success;
 
 	if(fInterruptEnable > 0)  // Enable interrupts
 	{
@@ -522,8 +523,8 @@ void artdaqcaen::CAENV1720SpillReadout::ConfigureSelfTriggerMode(uint32_t iboard
 	CAEN_DGTZ_ErrorCode retcod   = CAEN_DGTZ_Success;
 	// uint32_t data,readBack;
 
-	retcod =
-	    CAEN_DGTZ_SetChannelSelfTrigger(fHandle[fBoardID], static_cast<CAEN_DGTZ_TriggerMode_t>(fSelfTriggerMode), fSelfTriggerMask);
+	retcod = CAEN_DGTZ_SetChannelSelfTrigger(
+	    fHandle[fBoardID], static_cast<CAEN_DGTZ_TriggerMode_t>(fSelfTriggerMode), fSelfTriggerMask);
 	artdaqcaen::CAENDecoder::checkError(retcod, "SetSelfTriggerMask", fBoardID);
 }
 
@@ -1650,7 +1651,7 @@ bool artdaqcaen::CAENV1720SpillReadout::readSingleWindowFragments(artdaq::Fragme
 
 			TLOG(21) << __func__ << ": b4 memcpy poolBuffer->Fragment";
 			memcpy(fragment_uptr->dataBegin(), iter, fragment_uptr->dataSizeBytes());
-			iter += fragment_uptr->dataSizeBytes(); // NOLINT
+			iter += fragment_uptr->dataSizeBytes();  // NOLINT
 
 			auto header = reinterpret_cast<CAENV1720EventHeader*>(fragment_uptr->dataBeginBytes());  // NOLINT
 			if(first)
@@ -1680,8 +1681,9 @@ bool artdaqcaen::CAENV1720SpillReadout::readSingleWindowFragments(artdaq::Fragme
 			}
 			const uint64_t rollover_shift =
 			    (ts_frag >= spill_start_timestamp_[thisFragmentID]) ? 0 : 0x7fffffff;  // 2³¹–1
-			auto fragment_timestamp =
-			    static_cast<uint64_t>(static_cast<double>(ts_frag + rollover_shift - spill_start_timestamp_[thisFragmentID]) * clock_ns_per_tick_);
+			auto fragment_timestamp = static_cast<uint64_t>(
+			    static_cast<double>(ts_frag + rollover_shift - spill_start_timestamp_[thisFragmentID]) *
+			    clock_ns_per_tick_);
 			// fragment_timestamp += (static_cast<uint64_t>(subrun_number_) << 48);
 			fragment_uptr->setTimestamp(fragment_timestamp);
 

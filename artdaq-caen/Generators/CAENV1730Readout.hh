@@ -261,8 +261,8 @@ class CAENV1730Readout : public artdaq::CommandableFragmentGenerator
 	uint32_t last_sent_rwcounter;
 	uint32_t last_sent_ts;
 	uint32_t total_data_size;
-	uint32_t ch_temps[CAENConfiguration::MAX_CHANNELS]; // NOLINT
-	uint32_t ch_status[CAENConfiguration::MAX_CHANNELS]; // NOLINT
+	uint32_t ch_temps[CAENConfiguration::MAX_CHANNELS];   // NOLINT
+	uint32_t ch_status[CAENConfiguration::MAX_CHANNELS];  // NOLINT
 
 	// functions
 	void Configure();
@@ -288,7 +288,7 @@ class CAENV1730Readout : public artdaq::CommandableFragmentGenerator
 	share::WorkerThreadUPtr     GetData_thread_;
 	artdaqcaen::PoolBuffer      fPoolBuffer;
 	size_t                      fCircularBufferSize;
-	std::unique_ptr<uint16_t[]> fBuffer; // NOLINT
+	std::unique_ptr<uint16_t[]> fBuffer;  // NOLINT
 
 	std::unordered_map<uint32_t, artdaq::Fragment::timestamp_t> fTimestampMap;
 	mutable std::mutex                                          fTimestampMapMutex;

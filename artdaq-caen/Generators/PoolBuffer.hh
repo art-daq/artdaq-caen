@@ -20,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-using namespace std::string_literals; // NOLINT
+using namespace std::string_literals;  // NOLINT
 
 namespace artdaqcaen
 {

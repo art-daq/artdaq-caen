@@ -177,8 +177,8 @@ void artdaqcaen::CAENV1720Readout::configureInterrupts(unsigned int iboard)
 	uint16_t            eventNumber       = 1;
 	uint16_t            eventNumberOut    = 0;
 	CAEN_DGTZ_IRQMode_t mode              = CAEN_DGTZ_IRQ_MODE_RORA;
-	CAEN_DGTZ_IRQMode_t modeOut = CAEN_DGTZ_IRQ_MODE_RORA;
-	CAEN_DGTZ_ErrorCode retcode = CAEN_DGTZ_Success;
+	CAEN_DGTZ_IRQMode_t modeOut           = CAEN_DGTZ_IRQ_MODE_RORA;
+	CAEN_DGTZ_ErrorCode retcode           = CAEN_DGTZ_Success;
 
 	if(fInterruptEnable > 0)  // Enable interrupts
 	{
@@ -1636,8 +1636,9 @@ bool artdaqcaen::CAENV1720Readout::readSingleWindowFragments(artdaq::FragmentPtr
 			spill_start_timestamp_[thisFragmentID] = ts_frag;
 		}
 		const uint64_t rollover_shift = (ts_frag >= spill_start_timestamp_[thisFragmentID]) ? 0 : 0x7fffffff;  // 2³¹–1
-		auto       fragment_timestamp =
-		    static_cast<uint64_t>(static_cast<double>(ts_frag + rollover_shift - spill_start_timestamp_[thisFragmentID]) * clock_ns_per_tick_);
+		auto           fragment_timestamp = static_cast<uint64_t>(
+		    static_cast<double>(ts_frag + rollover_shift - spill_start_timestamp_[thisFragmentID]) *
+		    clock_ns_per_tick_);
 		// fragment_timestamp += (static_cast<uint64_t>(subrun_number_) << 48);
 		fragment_uptr->setTimestamp(fragment_timestamp);
 

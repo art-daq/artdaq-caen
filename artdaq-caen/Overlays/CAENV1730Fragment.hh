@@ -66,9 +66,7 @@ struct artdaqcaen::CAENV1730FragmentMetadata
 	CAENV1730FragmentMetadata(
 	    uint32_t nc, uint32_t ns, uint32_t ts_s, uint32_t ts_ns, uint32_t chtemp[CAEN_V1730_MAX_CHANNELS])
 	    : nChannels(nc), nSamples(ns), timeStampSec(ts_s), timeStampNSec(ts_ns)
-	{
-		memcpy(chTemps, chtemp, CAEN_V1730_MAX_CHANNELS * sizeof(uint32_t));
-	}
+	{ memcpy(chTemps, chtemp, CAEN_V1730_MAX_CHANNELS * sizeof(uint32_t)); }
 
 	size_t ExpectedDataSize() const { return (sizeof(CAENV1730EventHeader) + nChannels * nSamples * sizeof(uint16_t)); }
 };
@@ -79,9 +77,7 @@ class artdaqcaen::CAENV1730Fragment
 	CAENV1730Fragment(artdaq::Fragment const& f) : fFragment(f) {}
 
 	CAENV1730FragmentMetadata const* Metadata() const
-	{
-		return fFragment.metadata<artdaqcaen::CAENV1730FragmentMetadata>();
-	}
+	{ return fFragment.metadata<artdaqcaen::CAENV1730FragmentMetadata>(); }
 
 	CAENV1730Event const* Event() const { return reinterpret_cast<CAENV1730Event const*>(fFragment.dataBeginBytes()); }
 

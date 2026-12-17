@@ -49,9 +49,9 @@ class artdaqcaen::CAENV1720Dump : public art::EDAnalyzer
 		fhicl::Atom<art::InputTag> DataLabel{fhicl::Name("data_label"),
 		                                     fhicl::Comment("Tag for the input data product")};
 		fhicl::Atom<int>           Shift{fhicl::Name("shift_fragment_id"),
-                               fhicl::Comment("Number to subtract to the fragment_id")};
+		                                 fhicl::Comment("Number to subtract to the fragment_id")};
 		fhicl::Atom<int>           EventToPlot{fhicl::Name("event_to_plot"),
-                                     fhicl::Comment("Event number to be shown in histograms")};
+		                                       fhicl::Comment("Event number to be shown in histograms")};
 		fhicl::Atom<int> NumberOfBoards{fhicl::Name("number_of_boards"), fhicl::Comment("Number of V1720 boards ")};
 		fhicl::Atom<int> NumberOfChannels{fhicl::Name("number_of_channels"),
 		                                  fhicl::Comment("Number of V1720 channels")};

@@ -69,7 +69,7 @@ class artdaqcaen::CAENV1720Dump : public art::EDAnalyzer
 
   private:
 	uint16_t              nChannels;
-	static const uint16_t MAX_MAX_N_CHANNELS = 128;
+	static constexpr uint16_t MAX_MAX_N_CHANNELS = 128;
 	uint16_t              MaxnChannels;
 	uint32_t              waveform_length;
 	uint16_t              number_of_boards;
